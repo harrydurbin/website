@@ -1,0 +1,264 @@
+{
+  "resume": {
+    "en": {
+      "name": "Harrison D",
+      "location": " ",
+      "github": "github.com/harrydurbin",
+      "labels": {
+        "education": "Education",
+        "experience": "Experience",
+        "skills": "Skills",
+        "volunteering": "Volunteering"
+      },
+      "education": [
+        {
+          "title": "Georgia Institute of Technology",
+          "date": "2026 - Present",
+          "subtitle": "Master of Science in Analytics",
+          "bullets": [
+            "Coursework focused on analytics in one of the top Data Science programs in the USA."
+          ]
+        },
+        {
+          "title": "University of California, Berkeley",
+          "date": "2015 - 2016",
+          "subtitle": "Master of Engineering in Cyber-Physical Systems, with honors",
+          "bullets": [
+            "Coursework focused on using data obtained from large-scale networks, analyzing, and creating predictive models.",
+            "Member of the engineering leadership program."
+          ]
+        },
+        {
+          "title": "Michigan State University",
+          "date": "2000 - 2004",
+          "subtitle": "Bachelor of Science in Civil Engineering, with honors",
+          "bullets": [
+            "Offered undergraduate research and teaching assistant positions due to high academic performance.",
+            "<strong>Mathematics Department Grader / Teaching Assistant:</strong> Presented difficult mathematical concepts to a large audience of university students. Completed extensive hours tutoring and helping students one-on-one. Responsible for grading, recording, and assigning final grades."
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "title": "Metropolitan Water District",
+          "date": "2021 - 2025",
+          "subtitle": "Project Manager | Los Angeles, USA",
+          "bullets": [
+            "Presented clear and concise monthly reports to management, improving project progress communication.",
+            "Collected and analyzed water temperature data using data loggers, generating reports to monitor and mitigate extreme temperatures.",
+            "Implemented the innovative ArcGIS Online web mapping application to optimize project tracking."
+          ]
+        },
+        {
+          "title": "Seattle City Light",
+          "date": "2020",
+          "subtitle": "Power Analyst | Seattle, USA",
+          "bullets": [
+            "Developed a Python script that automated NREL's SAM model, performing techno-economic analysis of renewable energy and generating comparative reports.",
+            "Maintained the Excel model and database with historical weather, snowfall, streamflow, and reservoir level data, providing daily updates.",
+            "Created a mobile app with PowerApps to optimize the collection of substation meter readings."
+          ]
+        },
+        {
+          "title": "City of Watsonville",
+          "date": "2018 - 2020",
+          "subtitle": "Senior Engineer | Santa Cruz, USA",
+          "bullets": [
+            "Coordinated issues between interconnected programs: GIS, asset management, and Cognos software.",
+            "Optimized travel routes for staff performing hundreds of device inspections each month."
+          ]
+        },
+        {
+          "title": "California Water Service Company",
+          "date": "2017 - 2018",
+          "subtitle": "Capital Planning Engineer | San Jose, USA",
+          "bullets": [
+            "Recognized company-wide for time-saving contributions with Visual Basic, rapidly processing SQL query data and automating repetitive tasks in Word and Excel (e.g., generating cost estimate tables, drafting reports and emails).",
+            "Initiated the first use of SharePoint in the company for document management, enabling the team to collaborate in a streamlined, organized review process for rate case project justification books."
+          ]
+        },
+        {
+          "title": "Atacama Water & Technology Ltda.",
+          "date": "2013 - 2014",
+          "subtitle": "Studies Engineer | Antofagasta, Chile",
+          "bullets": [
+            "Analyzed customer emergencies and reactions to show critical trends, presenting them in a monthly report.",
+            "Created a data-driven model incorporating maintenance activities to predict the daily production of South America's largest desalination plant.",
+            "Developed a computer program to control and monitor the progress of infrastructure projects."
+          ]
+        },
+        {
+          "title": "Sustainable Solutions International Pty Ltd",
+          "date": "2010 - 2011",
+          "subtitle": "Project Engineer | Brisbane, Australia",
+          "bullets": [
+            "Prepared models to size rainwater tanks for domestic use based on historical rainfall data, catchment area, and domestic use for isolated resorts on the Great Barrier Reef.",
+            "Modeled a complex water system to balance supply and demand for an eco-development of 4000+ people in the Australian Outback. Waste water generated was treated to produce recycled water, minimizing fresh water use.",
+            "Collected and analyzed data from data-loggers to find usage patterns and system leaks to ensure efficiency."
+          ]
+        }
+      ],
+      "skills": [
+        "GIS (Arcmap, QGIS)", "Relational Databases (Postgres, PostGIS)", "SQL", "Excel",
+        "Visual Basic", "Python", "Pandas", "Jupyter Notebook", "Flask", "MSAccess",
+        "Machine Learning", "Raspberry Pi", "Matlab", "Cron", "Bash", "Git", "Linux",
+        "HTML", "CSS", "Javascript", "Tableau", "Plotly", "R", "Markdown"
+      ],
+      "volunteering": [
+        {
+          "title": "Semillas de Ayuda",
+          "date": "February 2015",
+          "subtitle": "Huehuetenango, Guatemala",
+          "bullets": [
+            "Spent a month in rural mountain communities helping teach English and doing crafts with students."
+          ]
+        }
+      ]
+    },
+    "es": {
+      "name": "Harrison D",
+      "location": "Osorno, Los Lagos, Chile",
+      "emailUser": "harry.durbin",
+      "emailDomain": "berkeley.edu",
+      "github": "github.com/harrydurbin",
+      "labels": {
+        "education": "Educación",
+        "experience": "Experiencia",
+        "skills": "Habilidades",
+        "volunteering": "Voluntariado"
+      },
+      "education": [
+        {
+          "title": "Georgia Institute of Technology",
+          "date": "2026 - Presente",
+          "subtitle": "Maestría en Analítica",
+          "bullets": [
+            "Cursos enfocados en analítica en uno de los mejores programas en Data Science en los EEUU."
+          ]
+        },
+        {
+          "title": "University of California—Berkeley",
+          "date": "2015 - 2016",
+          "subtitle": "Maestría en Ingeniería en Sistemas Ciberfisicos, con honores",
+          "bullets": [
+            "Cursos enfocados en el uso de datos obtenidos de redes de gran escala, analizando, y creando modelos predictivos.",
+            "Miembro del programa de liderazgo en ingeniería."
+          ]
+        },
+        {
+          "title": "Michigan State University",
+          "date": "2000 - 2004",
+          "subtitle": "Licenciatura en Ingeniería Civil, con honores",
+          "bullets": [
+            "Se me ofreció el poder investigar y ser profesor asistente como resultado de alto rendimiento académico.",
+            "<strong>Departamento de Matemáticas Evaluador / Profesor Asistente:</strong> Presentación de difíciles conceptos matemáticos a una gran audiencia de estudiantes universitarios. Gran cantidad de horas realizando tutorías y ayudando estudiantes uno a uno. Responsabilidad de la clasificación, registro y asignación de cualificaciones finales."
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "title": "Metropolitan Water District",
+          "date": "2021 - 2025",
+          "subtitle": "Gestor de Proyectos | Los Angeles, Estados Unidos",
+          "bullets": [
+            "Presenté informes mensuales claros y concisos a la gerencia, mejorando la comunicación del progreso del proyecto.",
+            "Recopilé y analicé datos de temperatura del agua mediante registradores de datos, generando informes para monitorear y mitigar temperaturas extremas.",
+            "Implementé la innovadora aplicación de mapeo web ArcGIS Online para optimizar el seguimiento de proyectos."
+          ]
+        },
+        {
+          "title": "Seattle City Light",
+          "date": "2020",
+          "subtitle": "Analista de Poder | Seattle, Estados Unidos",
+          "bullets": [
+            "Desarrollé un script en Python que automatizó el modelo SAM de NREL, realizando análisis técnico-económicos de energías renovables y generando informes comparativos.",
+            "Mantuve el modelo de Excel y la base de datos con datos históricos sobre el clima, las nevadas, el caudal y los niveles de los embalses, y se proporcionaron actualizaciones diarias.",
+            "Creé una aplicación móvil con PowerApps para optimizar la recopilación de lecturas de medidores de subestaciones."
+          ]
+        },
+        {
+          "title": "City of Watsonville",
+          "date": "2018 - 2020",
+          "subtitle": "Ingeniero Senior | Santa Cruz, Estados Unidos",
+          "bullets": [
+            "Coordinación de asuntos entre los programas interconectados: SIG, gestión de activos y Cognos software.",
+            "Optimización de rutas de viaje para el personal que realiza cientos de inspecciones de dispositivos cada mes."
+          ]
+        },
+        {
+          "title": "California Water Service Company",
+          "date": "2017 - 2018",
+          "subtitle": "Ingeniero de Planificación de Capital | San Jose, Estados Unidos",
+          "bullets": [
+            "Reconocido a nivel empresarial por mi contribución al ahorro de tiempo con Visual Basic, que permite procesar rápidamente datos de consultas SQL y automatizar tareas repetitivas en Word y Excel (por ejemplo, generar e insertar tablas de estimaciones de costos, redactar informes y redactar correos electrónicos).",
+            "Inicié el primer uso de SharePoint en la empresa para la gestión de documentos, utilizándolo con éxito para permitir que el equipo colaborara en un proceso de revisión optimizado y organizado para los libros de justificación del proyecto de caso de tarifa."
+          ]
+        },
+        {
+          "title": "Atacama Water & Technology Ltda.",
+          "date": "2013 - 2014",
+          "subtitle": "Ingeniero de Estudios | Antofagasta, Chile",
+          "bullets": [
+            "Análisis de emergencias de clientes y reacciones para mostrar tendencias críticas y presentación en un informe mensual.",
+            "Creación de un modelo basado en datos que incorpora actividades de mantenimiento para predecir la producción diaria de la planta desaladora más grande de Sudamérica.",
+            "Desarrollo de un programa computacional para controlar y monitorear el avance de proyectos de infraestructuras."
+          ]
+        },
+        {
+          "title": "Sustainable Solutions International Pty Ltd",
+          "date": "2010 - 2011",
+          "subtitle": "Ingeniero de Proyectos | Brisbane, Australia",
+          "bullets": [
+            "Preparación de modelos para dimensionar los tanques de agua lluvia para uso doméstico basado en datos históricos de lluvia, área de captación, y uso doméstico para los balnearios aislados en la Gran Barrera de Coral.",
+            "Modelamiento de un sistema de agua complejo para equilibrar oferta y demanda de un desarrollo ecológico de 4000+ personas en el “Outback” de Australia. Las aguas residuales generadas son tratadas para producir agua reciclada y así minimizar el uso de agua fresca.",
+            "Recolección y análisis de los datos de registradores de datos (“data-loggers”) para encontrar patrones de uso y fugas en el sistema para asegurar eficiencia."
+          ]
+        }
+      ],
+      "skills": [
+        "GIS (Arcmap, QGIS)", "Relational Databases (Postgres, PostGIS)", "SQL", "Excel",
+        "Visual Basic", "Python", "Pandas", "Jupyter Notebook", "Flask", "MSAccess",
+        "Machine Learning", "Raspberry Pi", "Matlab", "Cron", "Bash", "Git", "Linux",
+        "HTML", "CSS", "Javascript", "Tableau", "Plotly", "R", "Markdown"
+      ],
+      "volunteering": [
+        {
+          "title": "Semillas de Ayuda",
+          "date": "Febrero 2015",
+          "subtitle": "Huehuetenango, Guatemala",
+          "bullets": [
+            "Pasé un mes en comunidades rurales de montaña para ayudar a enseñar inglés y hacer manualidades con los estudiantes."
+          ]
+        }
+      ]
+    }
+  },
+  "notes": {
+    "notes": [
+      {
+        "title": "test title",
+        "content": "test note content"
+      }
+    ],
+    "quotes": [
+      {
+        "title": "311 - all mixed up",
+        "content": "\"you ve got to trust your instinct and let go of regret\" — 311, all mixed up"
+      },
+      {
+        "title": "holding the universe together",
+        "content": "\"She wasn't doing a thing that I could see, except standing there leaning on the balcony railing, holding the universe together\" - JD Salinger, A Perfect Day for Bananafish"
+      }
+    ],
+    "haiku": [
+      {
+        "title": "gray matter",
+        "content": "white clouds like brains\nwhile my head is in the clouds\nlacking gray matter"
+      },
+      {
+        "title": "hemispheres",
+        "content": "hemispheres apart\nas the fall begins for me\na fresh spring for you"
+      }
+    ]
+  }
+}
