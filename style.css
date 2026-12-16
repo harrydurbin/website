@@ -17,7 +17,6 @@ html, body {
     overflow: hidden;
 }
 
-
 .room-img {
     position: absolute;
     top: 0;
@@ -37,8 +36,6 @@ html, body {
     height: 100vh;
     z-index: 5;
     pointer-events: none;
-    
-
 }
 
 .svg-map a, .hotspot {
@@ -47,9 +44,7 @@ html, body {
 }
 
 .hotspot {
-    /* Ensure this is set so the hotspots REMAIN clickable */
-    pointer-events: auto; 
-    
+    pointer-events: auto;
     fill: rgba(255, 255, 255, 0);
     stroke: transparent;
     cursor: pointer;
@@ -57,8 +52,7 @@ html, body {
 
 .label-text {
     pointer-events: none;
-    font-family: 'Orbitron',cursive;
-    /* 'Audiowide', cursive; */
+    font-family: 'Orbitron', cursive;
     font-size: clamp(0.5rem, 1vw, 1rem);
     fill: white;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 4px rgba(0, 0, 0, 0.9);
@@ -164,7 +158,6 @@ html, body {
     margin-bottom: 1.25rem;
 }
 
-
 .title {
     position: absolute;
     top: 2%;
@@ -174,14 +167,13 @@ html, body {
     color: white;
     text-align: right;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
-    font-family: 'Orbitron',cursive;
+    font-family: 'Orbitron', cursive;
     font-size: clamp(2.5rem, 5vw, 5.5rem);
     line-height: 1.05;
     z-index: 2;
     background: radial-gradient(circle, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 70%);
     padding: 20px;
 }
-
 
 @media (max-width: 768px) {
     .title {
@@ -208,7 +200,6 @@ html, body {
     }
 }
 
-
 .lang-btn {
     position: absolute;
     top: 24px;
@@ -233,45 +224,45 @@ html, body {
 
 .music-visualizer {
     position: absolute;
-        right: 3%;
-        bottom: 5%;
-        width: min(210px, 20vw);
-        height: 82px;
-        padding: 0.6rem;
-        display: flex;
-        align-items: flex-end;
-        gap: 0.25rem;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 18px;
-        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
-        pointer-events: none;
-        opacity: 0.55;
-        transition: opacity 0.25s ease, transform 0.25s ease;
-        z-index: 8;
-    }
+    right: 3%;
+    bottom: 5%;
+    width: min(210px, 20vw);
+    height: 82px;
+    padding: 0.6rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.25rem;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 8;
+}
 
-    .music-visualizer.active {
-        opacity: 0.95;
-    }
+.music-visualizer.active {
+    opacity: 0.95;
+}
 
-    .visualizer-bar {
-        flex: 1;
-        min-height: 8%;
-        height: 8%;
-        background: rgba(255, 255, 255, 0.82);
-        border-radius: 10px;
-        transition: height 0.08s ease;
-    }
+.visualizer-bar {
+    flex: 1;
+    min-height: 8%;
+    height: 8%;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 10px;
+    transition: height 0.08s ease;
+}
 
-    @media (max-width: 768px) {
-        .music-visualizer {
-            right: 4%;
-            bottom: 4%;
-            width: 160px;
-            height: 72px;
-        }
+@media (max-width: 768px) {
+    .music-visualizer {
+        right: 4%;
+        bottom: 4%;
+        width: 160px;
+        height: 72px;
     }
+}
 
 .modal,
 .preview-popup {
@@ -328,7 +319,6 @@ html, body {
 .modal-header p,
 .preview-caption {
     margin: 0.5rem 0 0;
-    /* color: #dcdcdc; */
     color: #111;
     font-size: 0.95rem;
     line-height: 1.5;
@@ -426,12 +416,11 @@ html, body {
     }
 }
 
-
 /* The highlight effect when the cursor hovers */
 .hotspot:hover {
-    fill: rgba(255, 223, 0, 0.15); /* Soft gold inner glow */
-    stroke: rgba(255, 223, 0, 0.6); /* Sharp gold outline */
-    filter: drop-shadow(0 0 8px gold); /* Outer glow effect */
+    fill: rgba(255, 223, 0, 0.15);
+    stroke: rgba(255, 223, 0, 0.6);
+    filter: drop-shadow(0 0 8px gold);
 }
 
 /* Hide standard elements in portfolio mode */
@@ -443,38 +432,98 @@ html, body {
 /* Transform the thumbnail list into a grid */
 .modal.portfolio-mode .thumbnail-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 1.5rem;
     padding: 2rem;
     overflow-y: auto;
-    max-height: 70vh; /* Allow scrolling within the grid */
+    max-height: 70vh;
 }
 
 /* Style the portfolio tiles */
 .portfolio-item {
-    width: 100% !important; /* Override the fixed width */
+    display: block;
+    width: 100% !important;
     height: auto !important;
+    aspect-ratio: 16 / 9;
     text-decoration: none;
     position: relative;
-    transition: transform 0.3s ease;
+    overflow: hidden;
+    transition: transform 0.3s ease, border-color 0.3s ease;
 }
 
-.portfolio-item:hover {
-    transform: scale(1.05);
+.portfolio-item:hover,
+.portfolio-item:focus-visible {
+    transform: scale(1.04);
     border-color: #ffd700;
 }
 
-.project-label {
-    padding: 10px;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    font-size: 0.9rem;
-    text-align: center;
-    font-family: 'Audiowide', cursive;
+.portfolio-item img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
 }
 
-.portfolio-item img {
-    aspect-ratio: 16/9;
+.portfolio-item:hover img {
+    transform: scale(1.06);
+}
+
+/* Dark translucent overlay over the image */
+.project-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    text-align: left;
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.86) 0%,
+        rgba(0, 0, 0, 0.48) 50%,
+        rgba(0, 0, 0, 0.16) 100%
+    );
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+}
+
+/* Deepen the translucent backdrop on hover for description readability */
+.portfolio-item:hover .project-overlay,
+.portfolio-item:focus-visible .project-overlay {
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(3px);
+}
+
+.project-title {
+    color: #ffffff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.project-desc {
+    color: #f0f0f0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 0;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease;
+}
+
+.portfolio-item:hover .project-desc,
+.portfolio-item:focus-visible .project-desc {
+    max-height: 120px;
+    opacity: 1;
+    margin-top: 6px;
 }
 
 /* Notes Modal Styles */
