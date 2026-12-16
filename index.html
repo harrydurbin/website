@@ -254,16 +254,21 @@
             art: buildNumberedGallery(31, 'Art_Album', 'Artwork'),
             photos: buildNumberedGallery(12, 'Photo_Album', 'Photo'),
             portfolio: [
-                { title: 'Chicago Bus Analysis', url: 'https://github.com/harrydurbin/chicago-bus-analysis', thumb: 'assets/Portfolio/bus.png' },
-                { title: 'Happiness Level Predictor', url: 'https://github.com/harrydurbin/happiness-level-predictor', thumb: 'assets/Portfolio/happiness.png' },
-                { title: 'Spatial Clustering of 1M Tweets', url: 'https://github.com/harrydurbin/tweet-data', thumb: 'assets/Portfolio/tweet.png' },
-                { title: 'Temperature Monitoring', url: 'https://github.com/harrydurbin/temperature-monitoring', thumb: 'assets/Portfolio/temp.png' },
-                { title: 'NREL SAM Python Automator', url: 'https://github.com/harrydurbin/nrel-sam-python', thumb: 'assets/Portfolio/nrel.png' },
-                { title: 'Rainwater Tank Controller', url: 'https://github.com/harrydurbin/rain-tank-disinfection', thumb: 'assets/Portfolio/rain.png' },
-                { title: 'GIS Street Link Algorithm', url: 'https://github.com/harrydurbin/GIS-street-link-algorithm', thumb: 'assets/Portfolio/gis.png' },
-                { title: 'EEG Brainwave Analysis', url: 'https://github.com/harrydurbin/mindwave-eeg-data-analysis', thumb: 'assets/Portfolio/eeg.png' },
-                { title: 'Taxi Fare Predictor', url: 'https://github.com/harrydurbin/taxi-fare-predictor', thumb: 'assets/Portfolio/taxi.png' },
-                { title: 'Pokemon Battle Simulator', url: '#', thumb: 'assets/Portfolio/pokemon.png' }
+                {
+                    title: 'Chicago Bus Analysis',
+                    description: 'Interactive analysis of CTA bus stops, routes, and proposal for express route.',
+                    url: 'pages/chicago-bus-analysis.html',
+                    thumb: 'assets/Portfolio/bus.png'
+                },          
+                // { title: 'Happiness Level Predictor', url: 'https://github.com/harrydurbin/happiness-level-predictor', thumb: 'assets/Portfolio/happiness.png' },
+                // { title: 'Spatial Clustering of 1M Tweets', url: 'https://github.com/harrydurbin/tweet-data', thumb: 'assets/Portfolio/tweet.png' },
+                // { title: 'Temperature Monitoring', url: 'https://github.com/harrydurbin/temperature-monitoring', thumb: 'assets/Portfolio/temp.png' },
+                // { title: 'NREL SAM Python Automator', url: 'https://github.com/harrydurbin/nrel-sam-python', thumb: 'assets/Portfolio/nrel.png' },
+                // { title: 'Rainwater Tank Controller', url: 'https://github.com/harrydurbin/rain-tank-disinfection', thumb: 'assets/Portfolio/rain.png' },
+                // { title: 'GIS Street Link Algorithm', url: 'https://github.com/harrydurbin/GIS-street-link-algorithm', thumb: 'assets/Portfolio/gis.png' },
+                // { title: 'EEG Brainwave Analysis', url: 'https://github.com/harrydurbin/mindwave-eeg-data-analysis', thumb: 'assets/Portfolio/eeg.png' },
+                // { title: 'Taxi Fare Predictor', url: 'https://github.com/harrydurbin/taxi-fare-predictor', thumb: 'assets/Portfolio/taxi.png' },
+                // { title: 'Pokemon Battle Simulator', url: '#', thumb: 'assets/Portfolio/pokemon.png' }
             ]
         };
 
@@ -296,7 +301,10 @@
                     link.className = 'thumbnail-item portfolio-item';
                     link.innerHTML = `
                         <img src="${item.thumb}" alt="${item.title}">
-                        <div class="project-label">${item.title}</div>
+                        <div class="project-overlay">
+                            <div class="project-title">${item.title}</div>
+                            <div class="project-desc">${item.description || ''}</div>
+                        </div>
                     `;
                     thumbnailList.appendChild(link);
                 } else {

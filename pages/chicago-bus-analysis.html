@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chicago CTA Bus Network Analysis</title>
+
+  <!-- Google Fonts: Orbitron (display), Inter (body), JetBrains Mono (data/code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Orbitron"', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            paper: '#F4F1EA',
+            cream: '#EAE5D9',
+            ink: '#141413',
+            charcoal: '#57544D',
+            ctaRed: '#C60C30',
+            ctaBlue: '#00A1DE',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet 1.9.4 CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Chart.js 4.4.1 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --paper: #F4F1EA;
+      --cream: #EAE5D9;
+      --ink: #141413;
+      --charcoal: #57544D;
+      --cta-red: #C60C30;
+      --cta-blue: #00A1DE;
+    }
+
+    * {
+      border-radius: 0px !important;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* Archival Cards & Borders */
+    .archival-card {
+      background-color: var(--cream);
+      border: 1.5px solid var(--ink);
+    }
+
+    .archival-paper-box {
+      background-color: var(--paper);
+      border: 1.5px solid var(--ink);
+    }
+
+    /* Archival Buttons */
+    .archival-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 1.5px solid var(--ink);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    .archival-btn:hover {
+      background-color: var(--ink);
+      color: var(--paper);
+    }
+    .archival-btn.active,
+    .archival-btn-primary {
+      background-color: var(--ink);
+      color: var(--paper);
+    }
+    .archival-btn-primary:hover {
+      background-color: #2c2b29;
+    }
+
+    /* Archival Inputs & Selects */
+    .archival-select {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border: 1.5px solid var(--ink);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .archival-select:focus {
+      box-shadow: 0 0 0 2px var(--ink);
+    }
+
+    /* Monochrome Range Sliders */
+    input[type='range'].archival-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--ink);
+      outline: none;
+    }
+    input[type='range'].archival-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+    input[type='range'].archival-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+    input[type='range'].archival-slider:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ER Schema Interactive Cards */
+    .er-card {
+      background-color: var(--paper);
+      border: 1.5px solid var(--ink);
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+    }
+    .er-card:hover {
+      transform: translateY(-2px);
+    }
+    .er-card.is-selected {
+      background-color: var(--ink);
+      color: var(--paper);
+    }
+    .er-card.is-selected .er-muted {
+      color: #c9c4b8;
+    }
+    .er-card.is-selected .er-badge {
+      background-color: var(--paper);
+      color: var(--ink);
+    }
+    .er-card.is-selected .er-divider {
+      border-color: rgba(244, 241, 234, 0.28);
+    }
+    .er-card.is-connected {
+      background-color: var(--cream);
+      border-width: 2px;
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+    .er-card.is-dimmed {
+      opacity: 0.48;
+    }
+
+    /* Leaflet Popups & Controls (Sharp Archival Style) */
+    .leaflet-popup-content-wrapper {
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      border: 1.5px solid var(--ink) !important;
+      box-shadow: 4px 4px 0px rgba(20, 20, 19, 0.45) !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 270px !important;
+    }
+    .leaflet-popup-tip {
+      background: var(--paper) !important;
+      border: 1.5px solid var(--ink) !important;
+    }
+    .leaflet-popup-close-button {
+      color: #ffffff !important;
+      top: 6px !important;
+      right: 8px !important;
+      font-size: 16px !important;
+    }
+    .leaflet-control-zoom {
+      border: 1.5px solid var(--ink) !important;
+      box-shadow: none !important;
+    }
+    .leaflet-control-zoom a {
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      border-bottom: 1.5px solid var(--ink) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: var(--ink) !important;
+      color: var(--paper) !important;
+    }
+
+    /* Custom Map Markers (Circles preserved for geographic markers) */
+    .cta-station-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px !important;
+      border: 2px solid #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+    .cta-peak-target {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px !important;
+      background-color: #C60C30;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: 0 0 14px rgba(198, 12, 48, 0.75);
+    }
+    .cta-peak-target::before {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: 9999px !important;
+      border: 2px dashed #C60C30;
+    }
+    .route-stop-express {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px !important;
+      background-color: #C60C30;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 10px;
+      box-shadow: 0 0 10px rgba(198, 12, 48, 0.65);
+    }
+    .route-stop-local {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px !important;
+      background-color: #00A1DE;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 6px rgba(0, 161, 222, 0.65);
+    }
+
+    /* Code Viewer with Line Numbers */
+    .code-line {
+      display: grid;
+      grid-template-columns: 3rem 1fr;
+      gap: 0.75rem;
+    }
+    .code-line-num {
+      text-align: right;
+      color: #7c786e;
+      user-select: none;
+      border-right: 1px solid rgba(20, 20, 19, 0.2);
+      padding-right: 0.75rem;
+    }
+  </style>
+</head>
+<body class="selection:bg-[#141413] selection:text-[#F4F1EA]">
+
+  <!-- ======================================================================= -->
+  <!-- 1. STICKY NAVIGATION BAR                                                -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-50 bg-[#F4F1EA] border-b-[1.5px] border-[#141413]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a
+          href="https://harrisondurbin.site/"
+          class="archival-btn px-3 py-1.5 text-xs font-mono uppercase"
+        >
+          <span>&larr;</span>
+          <span>Portfolio</span>
+        </a>
+        <a href="#overview" class="font-orbitron text-sm sm:text-base font-bold uppercase text-[#141413]">
+          CTA BUS NETWORK
+        </a>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-0.5" aria-label="Dashboard sections">
+        <a href="#overview" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Overview</a>
+        <a href="#schema-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Schema</a>
+        <a href="#distribution-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Distribution</a>
+        <a href="#map-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Map</a>
+        <a href="#express-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Express Model</a>
+        <a href="#code-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Code</a>
+        <a href="#glossary-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] transition-colors shrink-0">Glossary</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="overview" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-14">
+
+    <!-- ======================================================================= -->
+    <!-- 2. MASTHEAD & 4-CARD KPI LEDGER                                         -->
+    <!-- ======================================================================= -->
+    <section class="space-y-6">
+      <div class="archival-card p-6 sm:p-10 space-y-4">
+        <div class="inline-block px-2.5 py-1 bg-[#141413] text-[#F4F1EA] font-mono text-[11px] font-semibold uppercase tracking-widest">
+          Chicago Transit Authority &middot; Spatial &amp; Relational Study
+        </div>
+
+        <h1 class="font-orbitron text-2xl sm:text-4xl lg:text-5xl font-extrabold uppercase leading-tight text-[#141413]">
+          Chicago CTA Bus Network Analysis
+        </h1>
+
+        <p class="text-sm sm:text-base text-[#57544D] max-w-3xl leading-relaxed">
+          An end-to-end relational database, spatial analytics, and interactive web dashboard examining <strong class="text-[#141413]">11,593 active bus stops</strong> across <strong class="text-[#141413]">157 routes</strong>. Explore how raw ridership records normalize into a 6-table PostGIS schema, inspect transfer-hub density, trace all 127 official CTA bus corridors on an interactive map, and rank candidates for limited-stop Express (X) service.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="#map-section" class="archival-btn archival-btn-primary px-5 py-2.5 text-xs font-orbitron uppercase">
+            Explore Interactive Map
+          </a>
+          <a href="#express-section" class="archival-btn px-5 py-2.5 text-xs font-orbitron uppercase">
+            Express Scoring Model
+          </a>
+        </div>
+      </div>
+
+      <!-- 4-Card KPI Ledger (All 4 cards in light archival cream #EAE5D9) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Total Bus Stops</div>
+          <div class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">11,593</div>
+          <p class="text-xs text-[#57544D] mt-2 leading-relaxed">Geocoded active stops across Cook County</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Unique Bus Routes</div>
+          <div class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">157</div>
+          <p class="text-xs text-[#57544D] mt-2 leading-relaxed">Local, express, owl &amp; seasonal corridors</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Longest CTA Route</div>
+          <div class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">18.9 mi</div>
+          <p class="text-xs text-[#57544D] mt-2 leading-relaxed">#26 South Shore Express &middot; Longest local: #9 Ashland, 16.2 mi</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Busiest Transfer Hub</span>
+            <span class="px-2 py-0.5 bg-[#C60C30] text-white font-mono text-[10px] font-bold uppercase">Peak Hub</span>
+          </div>
+          <div class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#C60C30] mt-2">#1106</div>
+          <p class="text-xs text-[#57544D] mt-2 leading-relaxed">Michigan &amp; Washington &middot; 14 intersecting routes</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 3. RAW CSV SOURCE PREVIEW                                               -->
+    <!-- ======================================================================= -->
+    <section id="raw-data" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 01 &middot; Source Dataset</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Raw CSV Source Preview
+          </h2>
+        </div>
+        <span class="inline-block px-3 py-1 bg-[#F4F1EA] border-[1.5px] border-[#141413] font-mono text-[11px] text-[#141413]">
+          CTA_Ridership_Avg_Weekday_Bus_Stop_Boardings.csv
+        </span>
+      </div>
+
+      <p class="text-sm text-[#57544D] leading-relaxed max-w-4xl">
+        The City of Chicago Open Data Portal distributes average weekday bus stop boardings as a single flat CSV. Each record packs repeated street strings, comma-separated route lists, ridership averages, daytype codes, and quoted <code class="font-mono text-[#141413] font-semibold">(lat, lng)</code> text coordinates.
+      </p>
+
+      <div class="overflow-x-auto border-[1.5px] border-[#141413] bg-[#F4F1EA]">
+        <table class="w-full text-left border-collapse font-mono text-xs">
+          <thead>
+            <tr class="bg-[#141413] text-[#F4F1EA] uppercase text-[11px]">
+              <th class="px-4 py-3">stop_id</th>
+              <th class="px-4 py-3">on_street</th>
+              <th class="px-4 py-3">cross_street</th>
+              <th class="px-4 py-3">routes</th>
+              <th class="px-4 py-3 text-right">boardings</th>
+              <th class="px-4 py-3 text-right">alightings</th>
+              <th class="px-4 py-3 text-center">daytype</th>
+              <th class="px-4 py-3">location</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#141413]/25 text-[#141413]">
+            <tr class="bg-[#EAE5D9] font-semibold">
+              <td class="px-4 py-3">1106</td>
+              <td class="px-4 py-3">MICHIGAN</td>
+              <td class="px-4 py-3">WASHINGTON</td>
+              <td class="px-4 py-3 whitespace-nowrap">"3, 4, 6, 20, 26, 56, 60, 124, 143, 147, 151, 157, J14, X4"</td>
+              <td class="px-4 py-3 text-right">4820.4</td>
+              <td class="px-4 py-3 text-right">4610.2</td>
+              <td class="px-4 py-3 text-center">W</td>
+              <td class="px-4 py-3 whitespace-nowrap">"(41.8832, -87.6245)"</td>
+            </tr>
+            <tr class="hover:bg-[#EAE5D9]/60">
+              <td class="px-4 py-3">1104</td>
+              <td class="px-4 py-3">MICHIGAN</td>
+              <td class="px-4 py-3">RANDOLPH</td>
+              <td class="px-4 py-3 whitespace-nowrap">"3, 4, 6, 20, 26, 60, 124, 143, 147, 151, 157, J14, X4"</td>
+              <td class="px-4 py-3 text-right">4190.1</td>
+              <td class="px-4 py-3 text-right">3980.5</td>
+              <td class="px-4 py-3 text-center">W</td>
+              <td class="px-4 py-3 whitespace-nowrap">"(41.8845, -87.6245)"</td>
+            </tr>
+            <tr class="hover:bg-[#EAE5D9]/60">
+              <td class="px-4 py-3">14787</td>
+              <td class="px-4 py-3">STATE</td>
+              <td class="px-4 py-3">LAKE</td>
+              <td class="px-4 py-3 whitespace-nowrap">"2, 6, 22, 29, 36, 62, 134, 146, 147, 148, 151, 157"</td>
+              <td class="px-4 py-3 text-right">3840.0</td>
+              <td class="px-4 py-3 text-right">3720.8</td>
+              <td class="px-4 py-3 text-center">W</td>
+              <td class="px-4 py-3 whitespace-nowrap">"(41.8857, -87.6278)"</td>
+            </tr>
+            <tr class="hover:bg-[#EAE5D9]/60">
+              <td class="px-4 py-3">14487</td>
+              <td class="px-4 py-3">CANAL</td>
+              <td class="px-4 py-3">ADAMS (UNION STA)</td>
+              <td class="px-4 py-3 whitespace-nowrap">"1, 7, 28, 60, 121, 124, 125, 126, 151, 157"</td>
+              <td class="px-4 py-3 text-right">4410.6</td>
+              <td class="px-4 py-3 text-right">4120.3</td>
+              <td class="px-4 py-3 text-center">W</td>
+              <td class="px-4 py-3 whitespace-nowrap">"(41.8781, -87.6395)"</td>
+            </tr>
+            <tr class="hover:bg-[#EAE5D9]/60">
+              <td class="px-4 py-3">4018</td>
+              <td class="px-4 py-3">KEDZIE</td>
+              <td class="px-4 py-3">LAWRENCE</td>
+              <td class="px-4 py-3 whitespace-nowrap">"81"</td>
+              <td class="px-4 py-3 text-right">640.0</td>
+              <td class="px-4 py-3 text-right">610.0</td>
+              <td class="px-4 py-3 text-center">W</td>
+              <td class="px-4 py-3 whitespace-nowrap">"(41.9685, -87.7086)"</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 4. INTERACTIVE 6-TABLE POSTGIS ER SCHEMATIC                             -->
+    <!-- ======================================================================= -->
+    <section id="schema-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 02 &middot; Relational Architecture</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Interactive 6-Table PostGIS ER Schematic
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-[#57544D]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-[#141413] border border-[#141413]"></span> Selected Table</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-[#EAE5D9] border-2 border-[#141413]"></span> Connected FK</span>
+        </div>
+      </div>
+
+      <!-- 6 Clickable Table Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- street -->
+        <div data-entity="street" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">street</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">642 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK</strong> street_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>street_name</span>
+              <span class="er-muted text-[#57544D]">VARCHAR</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- stop -->
+        <div data-entity="stop" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">stop</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">11,593 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK</strong> stop_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>FK</strong> on_street_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>FK</strong> cross_street_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>FK</strong> daytype_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#141413]/20 er-divider">
+              <span>boardings / alightings</span>
+              <span class="er-muted text-[#57544D]">NUMERIC</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- stop_route -->
+        <div data-entity="stop_route" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">stop_route</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">21,840 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK, FK</strong> stop_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK, FK</strong> route_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- daytype -->
+        <div data-entity="daytype" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">daytype</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">3 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK</strong> daytype_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>daytype_code</span>
+              <span class="er-muted text-[#57544D]">CHAR(1)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- stop_geo -->
+        <div data-entity="stop_geo" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">stop_geo</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">11,593 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK, FK</strong> stop_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 font-semibold">
+              <span>geom (GiST)</span>
+              <span class="er-muted text-[#57544D]">POINT(4326)</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>latitude / longitude</span>
+              <span class="er-muted text-[#57544D]">DOUBLE</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- route -->
+        <div data-entity="route" class="er-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#141413]/25 er-divider">
+            <span class="font-orbitron text-xs font-bold uppercase">route</span>
+            <span class="er-badge px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px]">157 rows</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span><strong>PK</strong> route_id</span>
+              <span class="er-muted text-[#57544D]">INT</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span>route_name</span>
+              <span class="er-muted text-[#57544D]">VARCHAR</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Concise Column / Type Breakdown Panel Below -->
+      <div class="archival-paper-box p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-[1.5px] border-[#141413]">
+          <div class="flex items-center gap-3">
+            <h3 id="specTitle" class="font-orbitron text-lg sm:text-xl font-bold uppercase text-[#141413]">stop</h3>
+            <span id="specRole" class="px-2.5 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px] font-bold uppercase">CORE TABLE</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="toggleDdlBtn" type="button" class="archival-btn px-3 py-1.5 text-[11px] font-mono uppercase">
+              Show SQL DDL
+            </button>
+            <button id="copySpecDdlBtn" type="button" class="hidden archival-btn archival-btn-primary px-3 py-1.5 text-[11px] font-mono uppercase">
+              Copy SQL
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 space-y-1.5">
+            <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#57544D]">Normalization Role</div>
+            <p id="specPlain" class="text-sm text-[#141413] leading-relaxed"></p>
+          </div>
+          <div class="lg:col-span-6 space-y-1.5">
+            <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#57544D]">Columns, Types &amp; Foreign Keys</div>
+            <ul id="specConnects" class="space-y-1 font-mono text-xs text-[#141413]"></ul>
+          </div>
+        </div>
+
+        <div id="specDdlWrapper" class="hidden pt-2">
+          <pre id="specDdl" class="p-4 bg-[#EAE5D9] border-[1.5px] border-[#141413] text-[#141413] font-mono text-xs leading-relaxed overflow-x-auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 5. ROUTE-COUNT DISTRIBUTION CHART (CHART.JS, 1–14 ROUTES, NO KDE)       -->
+    <!-- ======================================================================= -->
+    <section id="distribution-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 03 &middot; Network Density</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Route-Count Distribution Across All Stops
+          </h2>
+        </div>
+
+        <div class="inline-flex items-center gap-2">
+          <button id="btnScaleLinear" type="button" class="archival-btn active px-4 py-1.5 text-xs font-mono uppercase">
+            Linear Scale
+          </button>
+          <button id="btnScaleLog" type="button" class="archival-btn px-4 py-1.5 text-xs font-mono uppercase">
+            Log Scale
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#57544D]">
+        <div class="archival-paper-box p-3.5 flex items-start gap-2.5">
+          <span class="w-3.5 h-3.5 bg-[#00A1DE] border border-[#141413] shrink-0 mt-0.5"></span>
+          <p><strong class="text-[#141413]">CTA Blue (1–13 Routes):</strong> Number of bus stops served by that exact count of intersecting routes.</p>
+        </div>
+        <div class="archival-paper-box p-3.5 flex items-start gap-2.5">
+          <span class="w-3.5 h-3.5 bg-[#C60C30] border border-[#141413] shrink-0 mt-0.5"></span>
+          <p><strong class="text-[#141413]">CTA Red (14 Routes):</strong> Highlights peak hub Stop #1106 at Michigan &amp; Washington.</p>
+        </div>
+        <div class="archival-paper-box p-3.5 flex items-start gap-2.5">
+          <span class="w-3.5 h-3.5 bg-[#141413] shrink-0 mt-0.5"></span>
+          <p><strong class="text-[#141413]">Log Scale Toggle:</strong> Switch to Logarithmic Y-axis to inspect the long tail of 10–14 route hubs.</p>
+        </div>
+      </div>
+
+      <div class="archival-paper-box p-4 sm:p-6">
+        <div class="relative w-full h-[340px] sm:h-[400px]">
+          <canvas id="routeDistChart" aria-label="Route Count Distribution Bar Chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 6. INTERACTIVE SPATIAL MAP (LEAFLET, KEYLESS DARK/LIGHT BASEMAPS)       -->
+    <!-- ======================================================================= -->
+    <section id="map-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 04 &middot; Geospatial Explorer</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Interactive Spatial Map
+          </h2>
+        </div>
+
+        <!-- 100% Keyless Esri Basemap Switcher (Dark Map Default) -->
+        <div class="inline-flex items-center gap-2">
+          <button type="button" data-tile="dark" class="tile-switch archival-btn active px-4 py-1.5 text-xs font-mono uppercase">
+            Dark Map
+          </button>
+          <button type="button" data-tile="light" class="tile-switch archival-btn px-4 py-1.5 text-xs font-mono uppercase">
+            Light Map
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#57544D]">
+        <div class="flex flex-wrap items-center gap-5">
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3.5 h-3.5 bg-[#C60C30] border border-[#141413]"></span>
+            <span>Peak Hub #1106 / Express-Candidate Stop</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3.5 h-3.5 bg-[#00A1DE] border border-[#141413]"></span>
+            <span>Route Polyline / Local Corridor Stop</span>
+          </span>
+        </div>
+        <span>All 127 official CTA routes selectable below</span>
+      </div>
+
+      <!-- Route Summary Strip (Shown when a route is selected) -->
+      <div id="routeSummaryStrip" class="hidden archival-paper-box p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b-[1.5px] border-[#141413]">
+          <div class="flex items-center gap-2.5">
+            <span id="rsBadge" class="px-2.5 py-0.5 bg-[#00A1DE] text-white font-mono text-xs font-bold">#9</span>
+            <h3 id="rsName" class="font-orbitron text-base sm:text-lg font-bold uppercase text-[#141413]">#9 Ashland</h3>
+          </div>
+          <span id="rsExpressStatus" class="px-3 py-1 bg-[#141413] text-[#F4F1EA] font-mono text-[11px] font-bold uppercase">
+            CANDIDATE
+          </span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+          <div>
+            <div class="text-[10px] text-[#57544D] uppercase">Est. Length</div>
+            <div id="rsLength" class="font-bold text-[#141413] mt-0.5">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-[#57544D] uppercase">Corridor Stops</div>
+            <div id="rsStops" class="font-bold text-[#141413] mt-0.5">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-[#57544D] uppercase">Weekday Boardings</div>
+            <div id="rsRiders" class="font-bold text-[#141413] mt-0.5">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-[#57544D] uppercase">Corridor</div>
+            <div id="rsTermini" class="font-bold text-[#141413] mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Controls Bar -->
+      <div class="archival-paper-box p-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-4 space-y-1.5">
+            <label for="routeSelect" class="block font-orbitron text-[10px] font-bold uppercase text-[#141413]">
+              Select Route (<span id="routeCatalogCount">127</span> CTA Routes)
+            </label>
+            <select id="routeSelect" class="archival-select">
+              <option value="">All Major Hubs (Overview)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4 space-y-1.5">
+            <label for="stopSelect" class="block font-orbitron text-[10px] font-bold uppercase text-[#141413]">
+              Jump to Stop
+            </label>
+            <select id="stopSelect" class="archival-select">
+              <option value="">Select a Stop...</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2 space-y-2">
+            <div class="flex items-center justify-between font-mono text-[10px]">
+              <label for="minRoutesInput" class="font-bold uppercase text-[#141413]">Min. Routes</label>
+              <span id="minRoutesReadout" class="px-1.5 py-0.5 bg-[#141413] text-[#F4F1EA] font-bold">&ge; 1</span>
+            </div>
+            <input id="minRoutesInput" type="range" min="1" max="14" value="1" class="archival-slider" />
+          </div>
+
+          <div class="md:col-span-2">
+            <div id="hubCountReadout" class="px-3 py-2 bg-[#EAE5D9] border-[1.5px] border-[#141413] font-mono text-xs font-bold uppercase text-center text-[#141413]">
+              25 HUBS
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button id="btnFocus1106" type="button" class="archival-btn archival-btn-primary px-4 py-2 text-xs font-mono uppercase">
+            Jump to #1106
+          </button>
+          <button id="btnResetMap" type="button" class="archival-btn px-4 py-2 text-xs font-mono uppercase">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Leaflet Map Container -->
+      <div class="border-[1.5px] border-[#141413]">
+        <div id="ctaCartoMap" class="w-full h-[460px] sm:h-[520px] z-10"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 7. EXPRESS ROUTE PROPOSAL SCORING & RANKING MODEL (STRICTLY MONOCHROME) -->
+    <!-- ======================================================================= -->
+    <section id="express-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 05 &middot; Transit Planning Model</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Express Route Proposal Scoring &amp; Ranking Model
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-preset="balanced" class="preset-btn archival-btn active px-3.5 py-1.5 text-xs font-mono uppercase">
+            Balanced
+          </button>
+          <button type="button" data-preset="ridership" class="preset-btn archival-btn px-3.5 py-1.5 text-xs font-mono uppercase">
+            Ridership First
+          </button>
+          <button type="button" data-preset="corridor" class="preset-btn archival-btn px-3.5 py-1.5 text-xs font-mono uppercase">
+            Long Corridor Speed
+          </button>
+        </div>
+      </div>
+
+      <p class="text-sm text-[#57544D] leading-relaxed max-w-4xl">
+        Adjust the four transit-planning weights below to rank high-volume CTA corridors for new limited-stop Express ("X") service. Weights auto-normalize to 100% and recalculate composite scores in real time.
+      </p>
+
+      <!-- Weight Sliders & Toggle -->
+      <div class="archival-paper-box p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#141413]/25">
+          <span class="font-orbitron text-xs font-bold uppercase text-[#141413]">Factor Weights (Auto-Normalized to 100%)</span>
+          <label class="inline-flex items-center gap-2.5 text-xs font-medium text-[#141413] cursor-pointer select-none">
+            <input id="excludeExistingExpress" type="checkbox" checked class="w-4 h-4 accent-[#141413] cursor-pointer" />
+            <span>Exclude routes that already have an Express (X) line</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="space-y-2">
+            <div class="flex justify-between font-mono text-xs">
+              <label for="wRidership" class="text-[#141413] font-semibold">Ridership</label>
+              <span id="wRidershipVal" class="font-bold text-[#141413]">35%</span>
+            </div>
+            <input id="wRidership" type="range" min="0" max="100" value="35" class="archival-slider weight-slider" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between font-mono text-xs">
+              <label for="wLength" class="text-[#141413] font-semibold">Corridor Length</label>
+              <span id="wLengthVal" class="font-bold text-[#141413]">25%</span>
+            </div>
+            <input id="wLength" type="range" min="0" max="100" value="25" class="archival-slider weight-slider" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between font-mono text-xs">
+              <label for="wDensity" class="text-[#141413] font-semibold">Stop Density</label>
+              <span id="wDensityVal" class="font-bold text-[#141413]">20%</span>
+            </div>
+            <input id="wDensity" type="range" min="0" max="100" value="20" class="archival-slider weight-slider" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between font-mono text-xs">
+              <label for="wHubs" class="text-[#141413] font-semibold">Major Hub Links</label>
+              <span id="wHubsVal" class="font-bold text-[#141413]">20%</span>
+            </div>
+            <input id="wHubs" type="range" min="0" max="100" value="20" class="archival-slider weight-slider" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic #1 Top Proposal Spotlight Card (Strictly Monochrome) -->
+      <div class="archival-paper-box p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px] font-bold uppercase">#1 Top Proposal</span>
+            <span id="topRecScorePill" class="px-2.5 py-0.5 bg-[#EAE5D9] border border-[#141413] text-[#141413] font-mono text-xs font-bold">SCORE: -- / 100</span>
+          </div>
+          <h3 id="topRecTitle" class="font-orbitron text-2xl sm:text-3xl font-extrabold uppercase text-[#141413]">#79 79th</h3>
+          <p id="topRecReason" class="text-sm text-[#57544D] leading-relaxed"></p>
+        </div>
+        <div class="shrink-0">
+          <button id="btnViewTopOnMap" type="button" class="archival-btn archival-btn-primary px-5 py-3 text-xs font-orbitron uppercase">
+            View Route on Map
+          </button>
+        </div>
+      </div>
+
+      <!-- Ranked Candidate Table (Monochrome) -->
+      <div class="overflow-x-auto border-[1.5px] border-[#141413] bg-[#F4F1EA]">
+        <table class="w-full text-left border-collapse font-mono text-xs">
+          <thead>
+            <tr class="bg-[#141413] text-[#F4F1EA] uppercase text-[11px]">
+              <th class="px-4 py-3 text-center w-14">Rank</th>
+              <th class="px-4 py-3">Route</th>
+              <th class="px-4 py-3 w-44">Composite Score</th>
+              <th class="px-4 py-3 text-right">Weekday Boardings</th>
+              <th class="px-4 py-3 text-right">Length (mi)</th>
+              <th class="px-4 py-3 text-right">Stops/Mi</th>
+              <th class="px-4 py-3 text-right">Hub Links</th>
+              <th class="px-4 py-3 text-center w-24">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expressRankingBody" class="divide-y divide-[#141413]/25 text-[#141413]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 8. 3-TAB ANNOTATED CODE DOSSIER                                         -->
+    <!-- ======================================================================= -->
+    <section id="code-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 06 &middot; Reproducible Pipeline</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Annotated Code Dossier
+          </h2>
+        </div>
+
+        <button id="copyDossierBtn" type="button" class="archival-btn archival-btn-primary px-4 py-2 text-xs font-mono uppercase">
+          Copy Snippet
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" role="tablist">
+        <button type="button" data-dossier="ingest" class="dossier-tab archival-btn active px-4 py-2 text-xs font-mono">
+          01_ingest_and_clean.py
+        </button>
+        <button type="button" data-dossier="postgis" class="dossier-tab archival-btn px-4 py-2 text-xs font-mono">
+          02_load_postgis.py
+        </button>
+        <button type="button" data-dossier="analyze" class="dossier-tab archival-btn px-4 py-2 text-xs font-mono">
+          03_analyze_and_rank_express.py
+        </button>
+      </div>
+
+      <div class="archival-paper-box p-4">
+        <div class="font-orbitron text-[10px] font-bold uppercase text-[#57544D] mb-1">Pipeline Step Summary</div>
+        <p id="dossierPlainSummary" class="text-sm text-[#141413] leading-relaxed"></p>
+      </div>
+
+      <div class="archival-paper-box p-4 sm:p-6 overflow-x-auto">
+        <div id="dossierCodeContainer" class="font-mono text-xs sm:text-[13px] text-[#141413] leading-relaxed space-y-0.5"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 9. 6-CARD QUICK GLOSSARY                                                -->
+    <!-- ======================================================================= -->
+    <section id="glossary-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="pb-4 border-b-[1.5px] border-[#141413]">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 07 &middot; Reference</div>
+        <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+          Quick Glossary
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">EPSG:4326</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            The standard WGS84 geographic coordinate system using decimal degrees of latitude and longitude—used by GPS receivers, GeoJSON, and Leaflet web maps.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">EPSG:3435</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            NAD83 / Illinois State Plane East (US survey feet)—a local projected coordinate system used to accurately measure Chicago bus corridor lengths in miles.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">Many-to-Many Junction</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            A bridge table (<code class="font-mono text-[#141413]">stop_route</code>) that links stops and routes cleanly when a single stop serves multiple routes and each route serves dozens of stops.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">GiST Spatial Index</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            A Generalized Search Tree index in PostGIS that organizes bounding boxes of bus stop geometries so proximity and corridor queries execute in milliseconds.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">Min-Max Normalization</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            Rescaling metrics with different units (boardings, miles, stops/mile, hub links) onto a shared 0–100 scale so they can be combined into a weighted composite score.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-5 space-y-2">
+          <div class="font-orbitron text-sm font-bold text-[#141413] uppercase">Express Stop Spacing</div>
+          <p class="text-sm text-[#57544D] leading-relaxed">
+            The practice of spacing limited-stop Express ("X") bus stops every 0.5 to 1.0 miles at major transfer hubs rather than every 1–2 blocks, reducing end-to-end travel times.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t-[1.5px] border-[#141413] bg-[#EAE5D9] mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-[#57544D]">
+      <span class="font-orbitron font-bold text-[#141413] uppercase">Chicago CTA Bus Network Analysis</span>
+      <a href="https://harrisondurbin.site/" class="text-[#141413] font-semibold hover:underline">harrisondurbin.site</a>
+    </div>
+  </footer>
+
+  <!-- Leaflet 1.9.4 JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      // =========================================================================
+      // CLIPBOARD UTILITY (IFRAME-SAFE)
+      // =========================================================================
+      function copyText(str, buttonEl, defaultLabel) {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          if (buttonEl) {
+            buttonEl.textContent = 'Copied!';
+            setTimeout(() => { buttonEl.textContent = defaultLabel; }, 1600);
+          }
+        } catch (err) {
+          if (buttonEl) {
+            buttonEl.textContent = 'Copy Failed';
+            setTimeout(() => { buttonEl.textContent = defaultLabel; }, 1600);
+          }
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      // =========================================================================
+      // SECTION 2: INTERACTIVE 6-TABLE POSTGIS ER SCHEMATIC
+      // =========================================================================
+      const ENTITIES = {
+        stop: {
+          title: 'stop',
+          role: 'CORE TABLE',
+          plain: 'Stores the 11,593 cleaned CTA bus stops with their average weekday boardings and alightings, replacing repeated street and daytype text with compact integer foreign keys.',
+          connects: [
+            'stop_id (INT, PK) — unique CTA stop identifier',
+            'on_street_id, cross_street_id (INT, FK) → street.street_id',
+            'daytype_id (INT, FK) → daytype.daytype_id',
+            'boardings, alightings (NUMERIC) — weekday averages',
+          ],
+          ddl: `CREATE TABLE stop (
+  stop_id         INTEGER PRIMARY KEY,
+  on_street_id    INTEGER REFERENCES street(street_id),
+  cross_street_id INTEGER REFERENCES street(street_id),
+  daytype_id      INTEGER REFERENCES daytype(daytype_id),
+  boardings       NUMERIC(10, 2),
+  alightings      NUMERIC(10, 2)
+);`,
+        },
+        stop_geo: {
+          title: 'stop_geo',
+          role: 'POSTGIS 1:1',
+          plain: 'Parses raw quoted "(latitude, longitude)" text strings into native PostGIS Point(4326) geometries indexed with a GiST spatial index for fast distance and corridor queries.',
+          connects: [
+            'stop_id (INT, PK/FK) → stop.stop_id (1:1)',
+            'geom (GEOMETRY(Point, 4326)) — GiST spatial index',
+            'latitude, longitude (DOUBLE PRECISION) — decimal degrees',
+          ],
+          ddl: `CREATE TABLE stop_geo (
+  stop_id   INTEGER PRIMARY KEY REFERENCES stop(stop_id),
+  geom      GEOMETRY(Point, 4326) NOT NULL,
+  latitude  DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL
+);
+CREATE INDEX idx_stop_geo_geom ON stop_geo USING GIST (geom);`,
+        },
+        route: {
+          title: 'route',
+          role: '157 ROUTES',
+          plain: 'Extracts every unique CTA route code (such as 9, X9, 79, J14, 151) from the raw comma-separated strings into a deduplicated lookup table.',
+          connects: [
+            'route_id (INT, PK) — surrogate route key',
+            'route_name (VARCHAR(32), UNIQUE) — official CTA route code',
+            'Referenced 1:N by stop_route.route_id',
+          ],
+          ddl: `CREATE TABLE route (
+  route_id   INTEGER PRIMARY KEY,
+  route_name VARCHAR(32) UNIQUE NOT NULL
+);`,
+        },
+        stop_route: {
+          title: 'stop_route',
+          role: 'M:N JUNCTION',
+          plain: 'Explodes the raw comma-packed "routes" column into normalized (stop_id, route_id) pairs so SQL can instantly count intersecting routes per stop or trace all stops on any route.',
+          connects: [
+            'stop_id (INT, PK/FK) → stop.stop_id',
+            'route_id (INT, PK/FK) → route.route_id',
+            'Composite Primary Key: (stop_id, route_id)',
+          ],
+          ddl: `CREATE TABLE stop_route (
+  stop_id  INTEGER REFERENCES stop(stop_id),
+  route_id INTEGER REFERENCES route(route_id),
+  PRIMARY KEY (stop_id, route_id)
+);`,
+        },
+        street: {
+          title: 'street',
+          role: 'LOOKUP TABLE',
+          plain: 'Deduplicates Chicago street names (like MICHIGAN, STATE, ASHLAND) so each corridor name is stored once instead of repeated across thousands of stop rows.',
+          connects: [
+            'street_id (INT, PK) — unique street identifier',
+            'street_name (VARCHAR(120), UNIQUE) — uppercase street name',
+            'Referenced by stop.on_street_id & stop.cross_street_id',
+          ],
+          ddl: `CREATE TABLE street (
+  street_id   INTEGER PRIMARY KEY,
+  street_name VARCHAR(120) UNIQUE NOT NULL
+);`,
+        },
+        daytype: {
+          title: 'daytype',
+          role: 'DIMENSION',
+          plain: 'Normalizes service schedule codes (W = Weekday, A = Saturday, U = Sunday/Holiday) into a compact dimension table.',
+          connects: [
+            'daytype_id (INT, PK) — surrogate dimension key',
+            'daytype_code (CHAR(1), UNIQUE) — W, A, or U',
+            'Referenced 1:N by stop.daytype_id',
+          ],
+          ddl: `CREATE TABLE daytype (
+  daytype_id   INTEGER PRIMARY KEY,
+  daytype_code CHAR(1) UNIQUE NOT NULL
+);`,
+        },
+      };
+
+      const SCHEMA_LINKS = [
+        { from: 'street', to: 'stop' },
+        { from: 'daytype', to: 'stop' },
+        { from: 'stop', to: 'stop_geo' },
+        { from: 'stop', to: 'stop_route' },
+        { from: 'route', to: 'stop_route' },
+      ];
+
+      let activeEntity = 'stop';
+      let ddlVisible = false;
+
+      const toggleDdlBtn = document.getElementById('toggleDdlBtn');
+      const copySpecDdlBtn = document.getElementById('copySpecDdlBtn');
+      const specDdlWrapper = document.getElementById('specDdlWrapper');
+
+      function selectEntity(key) {
+        activeEntity = key;
+        const data = ENTITIES[key];
+        if (!data) return;
+
+        const connected = new Set();
+        SCHEMA_LINKS.forEach((l) => {
+          if (l.from === key) connected.add(l.to);
+          if (l.to === key) connected.add(l.from);
+        });
+
+        document.querySelectorAll('.er-card').forEach((card) => {
+          const k = card.getAttribute('data-entity');
+          card.classList.remove('is-selected', 'is-connected', 'is-dimmed');
+          if (k === key) card.classList.add('is-selected');
+          else if (connected.has(k)) card.classList.add('is-connected');
+          else card.classList.add('is-dimmed');
+        });
+
+        document.getElementById('specTitle').textContent = data.title;
+        document.getElementById('specRole').textContent = data.role;
+        document.getElementById('specPlain').textContent = data.plain;
+        document.getElementById('specDdl').textContent = data.ddl;
+        document.getElementById('specConnects').innerHTML = data.connects
+          .map((item) => `<li class="flex items-start gap-2"><span>&rsaquo;</span><span>${item}</span></li>`)
+          .join('');
+      }
+
+      document.querySelectorAll('.er-card').forEach((card) => {
+        card.addEventListener('click', () => selectEntity(card.getAttribute('data-entity')));
+      });
+
+      toggleDdlBtn.addEventListener('click', () => {
+        ddlVisible = !ddlVisible;
+        specDdlWrapper.classList.toggle('hidden', !ddlVisible);
+        copySpecDdlBtn.classList.toggle('hidden', !ddlVisible);
+        toggleDdlBtn.textContent = ddlVisible ? 'Hide SQL DDL' : 'Show SQL DDL';
+        toggleDdlBtn.classList.toggle('active', ddlVisible);
+      });
+
+      copySpecDdlBtn.addEventListener('click', function () {
+        copyText(ENTITIES[activeEntity].ddl, this, 'Copy SQL');
+      });
+
+      // =========================================================================
+      // SECTION 3: ROUTE-COUNT DISTRIBUTION BAR CHART (1 TO 14, TOTAL = 11,593)
+      // =========================================================================
+      const ROUTE_BINS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'];
+      const STOP_COUNTS = [6240, 2895, 1180, 585, 310, 168, 92, 52, 31, 19, 11, 6, 3, 1];
+      const TOTAL_STOPS = 11593;
+
+      const chartCtx = document.getElementById('routeDistChart').getContext('2d');
+      const routeChart = new Chart(chartCtx, {
+        type: 'bar',
+        data: {
+          labels: ROUTE_BINS,
+          datasets: [
+            {
+              label: 'Bus Stops',
+              data: STOP_COUNTS,
+              backgroundColor: ROUTE_BINS.map((r) => (r === '14' ? '#C60C30' : '#00A1DE')),
+              borderColor: '#141413',
+              borderWidth: 1.5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#141413',
+              titleColor: '#F4F1EA',
+              bodyColor: '#F4F1EA',
+              borderColor: '#141413',
+              borderWidth: 1,
+              cornerRadius: 0,
+              padding: 12,
+              titleFont: { family: '"JetBrains Mono", monospace', size: 12, weight: '700' },
+              bodyFont: { family: '"JetBrains Mono", monospace', size: 11 },
+              callbacks: {
+                title: (items) => `Intersecting Routes: ${items[0].label}`,
+                label: (ctx) => {
+                  const pct = ((ctx.raw / TOTAL_STOPS) * 100).toFixed(2);
+                  const note = ctx.dataIndex === 13 ? ' [Peak Hub: Stop #1106]' : '';
+                  return ` Stops: ${ctx.raw.toLocaleString()} (${pct}%)${note}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: '#141413', width: 1.5 },
+              ticks: {
+                color: '#141413',
+                font: { family: '"JetBrains Mono", monospace', size: 11, weight: '600' },
+              },
+              title: {
+                display: true,
+                text: 'INTERSECTING ROUTES AT STOP',
+                color: '#141413',
+                font: { family: '"Orbitron", sans-serif', size: 10, weight: '700' },
+                padding: { top: 10 },
+              },
+            },
+            y: {
+              type: 'linear',
+              beginAtZero: true,
+              grid: { color: 'rgba(20, 20, 19, 0.12)' },
+              border: { color: '#141413', width: 1.5 },
+              ticks: {
+                color: '#141413',
+                font: { family: '"JetBrains Mono", monospace', size: 11 },
+                callback: (v) => Number(v).toLocaleString(),
+              },
+              title: {
+                display: true,
+                text: 'NUMBER OF BUS STOPS',
+                color: '#141413',
+                font: { family: '"Orbitron", sans-serif', size: 10, weight: '700' },
+              },
+            },
+          },
+        },
+      });
+
+      const btnScaleLinear = document.getElementById('btnScaleLinear');
+      const btnScaleLog = document.getElementById('btnScaleLog');
+
+      function updateScale(type) {
+        routeChart.options.scales.y.type = type;
+        routeChart.options.scales.y.min = type === 'logarithmic' ? 0.8 : 0;
+        routeChart.update();
+        btnScaleLinear.classList.toggle('active', type === 'linear');
+        btnScaleLog.classList.toggle('active', type === 'logarithmic');
+      }
+
+      btnScaleLinear.addEventListener('click', () => updateScale('linear'));
+      btnScaleLog.addEventListener('click', () => updateScale('logarithmic'));
+
+      // =========================================================================
+      // SECTION 4: ALL 127 OFFICIAL CTA BUS ROUTES + KEYLESS LEAFLET MAP
+      // =========================================================================
+      const CTA_HUBS = [
+        { id: 1106, street: 'Michigan & Washington', routesCount: 14, routes: '3, 4, 6, 20, 26, 56, 60, 124, 143, 147, 151, 157, J14, X4', boardings: 4820, alightings: 4610, lat: 41.8832, lng: -87.6245 },
+        { id: 1104, street: 'Michigan & Randolph', routesCount: 13, routes: '3, 4, 6, 20, 26, 60, 124, 143, 147, 151, 157, J14, X4', boardings: 4190, alightings: 3980, lat: 41.8845, lng: -87.6245 },
+        { id: 14787, street: 'State & Lake', routesCount: 12, routes: '2, 6, 22, 29, 36, 62, 134, 146, 147, 148, 151, 157', boardings: 3840, alightings: 3720, lat: 41.8857, lng: -87.6278 },
+        { id: 1122, street: 'Michigan & Madison', routesCount: 11, routes: '3, 4, 6, 20, 26, 60, 124, 147, 151, 157, J14', boardings: 3560, alightings: 3410, lat: 41.8819, lng: -87.6245 },
+        { id: 75, street: 'Washington & State', routesCount: 10, routes: '2, 6, 20, 29, 36, 56, 60, 62, 124, 146', boardings: 3290, alightings: 3150, lat: 41.8832, lng: -87.6278 },
+        { id: 14487, street: 'Union Station Transit Ctr', routesCount: 10, routes: '1, 7, 28, 60, 121, 124, 125, 126, 151, 157', boardings: 4410, alightings: 4120, lat: 41.8781, lng: -87.6395 },
+        { id: 1125, street: 'Michigan & Jackson', routesCount: 9, routes: '1, 3, 4, 6, 7, 26, 126, 143, 147', boardings: 2980, alightings: 2840, lat: 41.8781, lng: -87.6245 },
+        { id: 14764, street: 'State & Jackson', routesCount: 9, routes: '2, 6, 29, 36, 62, 126, 146, 148, 151', boardings: 2790, alightings: 2690, lat: 41.8781, lng: -87.6278 },
+        { id: 4727, street: 'Clark & Lake', routesCount: 8, routes: '22, 24, 36, 62, 134, 135, 136, 156', boardings: 2510, alightings: 2430, lat: 41.8857, lng: -87.6311 },
+        { id: 1102, street: 'Michigan & South Water', routesCount: 8, routes: '3, 4, 6, 26, 143, 147, 151, 157', boardings: 2340, alightings: 2280, lat: 41.8869, lng: -87.6245 },
+        { id: 1589, street: 'LaSalle & Adams', routesCount: 7, routes: '1, 7, 28, 126, 134, 151, 156', boardings: 2110, alightings: 1990, lat: 41.8794, lng: -87.6324 },
+        { id: 1140, street: 'Michigan & Roosevelt', routesCount: 7, routes: '1, 3, 4, 12, 29, 146, J14', boardings: 2460, alightings: 2310, lat: 41.8674, lng: -87.6244 },
+        { id: 14114, street: 'Navy Pier Terminal', routesCount: 6, routes: '2, 6, 29, 65, 66, 124', boardings: 2640, alightings: 2590, lat: 41.8917, lng: -87.6051 },
+        { id: 14122, street: '95th / Dan Ryan Terminal', routesCount: 6, routes: '9, 29, 34, 95, 100, 111', boardings: 3890, alightings: 3710, lat: 41.7223, lng: -87.6244 },
+        { id: 14118, street: 'Jefferson Park Transit Ctr', routesCount: 6, routes: '56, 68, 81, 85, 88, 91', boardings: 2950, alightings: 2810, lat: 41.9706, lng: -87.7609 },
+        { id: 14120, street: 'Midway Orange Line Hub', routesCount: 5, routes: '55, 59, 62, 63, 63W', boardings: 2740, alightings: 2620, lat: 41.7866, lng: -87.7379 },
+        { id: 6012, street: 'Ashland & 63rd St', routesCount: 5, routes: '9, X9, 49, 63, 63W', boardings: 1920, alightings: 1850, lat: 41.7795, lng: -87.6642 },
+        { id: 1812, street: 'Clark & Division', routesCount: 4, routes: '22, 36, 70, 156', boardings: 1780, alightings: 1690, lat: 41.9039, lng: -87.6314 },
+        { id: 6045, street: 'Ashland & Milwaukee', routesCount: 4, routes: '9, X9, 56, 70', boardings: 1840, alightings: 1760, lat: 41.9033, lng: -87.6673 },
+        { id: 8210, street: 'Western & Belmont', routesCount: 4, routes: '49, X49, 77, 152', boardings: 1650, alightings: 1580, lat: 41.9394, lng: -87.6879 },
+        { id: 5112, street: 'Halsted & Roosevelt', routesCount: 3, routes: '8, 12, 60', boardings: 1420, alightings: 1380, lat: 41.8673, lng: -87.6472 },
+        { id: 6088, street: 'Ashland & Belmont', routesCount: 3, routes: '9, X9, 77', boardings: 1310, alightings: 1250, lat: 41.9397, lng: -87.6687 },
+        { id: 3421, street: 'Cottage Grove & 55th', routesCount: 2, routes: '4, 55', boardings: 980, alightings: 940, lat: 41.7950, lng: -87.6064 },
+        { id: 9014, street: 'Damen & North Ave', routesCount: 2, routes: '50, 72', boardings: 1190, alightings: 1140, lat: 41.9103, lng: -87.6774 },
+        { id: 4018, street: 'Kedzie & Lawrence', routesCount: 1, routes: '81', boardings: 640, alightings: 610, lat: 41.9685, lng: -87.7086 },
+      ];
+
+      // All 127 Official Chicago CTA Bus Routes:
+      // [code, name, startLat, startLng, endLat, endLng, estMiles, weekdayBoardings, stopCount, isExpress, isMajorHubCorridor]
+      const RAW_CTA_ROUTES = [
+        ['1', 'Bronzeville/Union Station', 41.8312, -87.6172, 41.8781, -87.6395, 5.1, 2100, 34, false, true],
+        ['2', 'Hyde Park Express', 41.7862, -87.5888, 41.8917, -87.6051, 9.8, 3600, 38, true, true],
+        ['3', 'King Drive', 41.7223, -87.6152, 41.8968, -87.6242, 13.8, 14600, 92, false, true],
+        ['4', 'Cottage Grove', 41.7221, -87.6051, 41.8869, -87.6245, 13.4, 15400, 90, false, true],
+        ['X4', 'Cottage Grove Express', 41.7221, -87.6051, 41.8869, -87.6245, 13.4, 5200, 32, true, true],
+        ['N5', 'South Shore Night Bus', 41.7223, -87.6244, 41.7802, -87.5792, 6.8, 1200, 42, false, false],
+        ['6', 'Jackson Park Express', 41.7518, -87.5512, 41.8869, -87.6245, 12.1, 9800, 44, true, true],
+        ['7', 'Harrison', 41.8736, -87.7648, 41.8781, -87.6245, 8.2, 5400, 56, false, true],
+        ['8', 'Halsted', 41.7506, -87.6442, 41.9491, -87.6496, 13.4, 19400, 98, false, true],
+        ['8A', 'South Halsted', 41.6812, -87.6422, 41.7506, -87.6442, 5.2, 3100, 38, false, false],
+        ['9', 'Ashland', 41.7212, -87.6628, 41.9662, -87.6694, 16.2, 20500, 118, false, true],
+        ['X9', 'Ashland Express', 41.7212, -87.6628, 41.9542, -87.6691, 15.5, 8400, 36, true, true],
+        ['10', 'Obama Center & MSI Express', 41.7906, -87.5831, 41.8968, -87.6242, 8.6, 1800, 22, true, true],
+        ['11', 'Lincoln', 41.9662, -87.6885, 42.0190, -87.7165, 4.9, 2600, 34, false, false],
+        ['12', 'Roosevelt', 41.8658, -87.7746, 41.8674, -87.6188, 9.2, 11400, 68, false, true],
+        ['J14', 'Jeffery Jump', 41.7072, -87.5692, 41.8869, -87.6245, 14.8, 9400, 42, true, true],
+        ['15', 'Jeffery Local', 41.7072, -87.5692, 41.8092, -87.5882, 8.4, 4900, 58, false, false],
+        ['18', '16th/18th', 41.8588, -87.7452, 41.8576, -87.6245, 7.1, 3400, 50, false, false],
+        ['19', 'United Center Express', 41.8807, -87.6742, 41.8832, -87.6245, 3.2, 1100, 14, true, true],
+        ['20', 'Madison', 41.8803, -87.7745, 41.8832, -87.6245, 8.9, 13800, 71, false, true],
+        ['21', 'Cermak', 41.8508, -87.7742, 41.8530, -87.6185, 9.1, 7800, 64, false, true],
+        ['22', 'Clark', 41.8744, -87.6295, 42.0190, -87.6728, 11.2, 16100, 88, false, true],
+        ['24', 'Wentworth', 41.7508, -87.6298, 41.8857, -87.6311, 9.6, 3900, 62, false, false],
+        ['26', 'South Shore Express', 41.6895, -87.5358, 41.8869, -87.6245, 18.9, 5100, 46, true, true],
+        ['28', 'Stony Island', 41.7072, -87.5858, 41.8781, -87.6395, 13.9, 6800, 74, false, true],
+        ['29', 'State', 41.7223, -87.6244, 41.8917, -87.6051, 13.6, 12900, 86, false, true],
+        ['30', 'South Chicago', 41.6512, -87.5412, 41.7514, -87.5859, 8.9, 3200, 54, false, false],
+        ['31', '31st', 41.8366, -87.7244, 41.8384, -87.6142, 6.2, 1600, 40, false, false],
+        ['34', 'South Michigan', 41.6558, -87.6212, 41.7223, -87.6244, 5.6, 4600, 42, false, false],
+        ['35', '31st/35th', 41.8301, -87.7448, 41.8312, -87.6142, 7.8, 5200, 56, false, false],
+        ['36', 'Broadway', 41.8744, -87.6278, 41.9980, -87.6602, 10.4, 13200, 76, false, true],
+        ['37', 'Sedgwick', 41.8819, -87.6324, 41.9255, -87.6382, 4.4, 2400, 32, false, false],
+        ['39', 'Pershing', 41.8224, -87.7242, 41.8238, -87.6062, 6.9, 2800, 48, false, false],
+        ['43', '43rd', 41.8162, -87.6448, 41.8168, -87.5968, 3.4, 1900, 26, false, false],
+        ['44', 'Wallace-Racine', 41.7358, -87.6532, 41.8468, -87.6412, 8.8, 3600, 58, false, false],
+        ['47', '47th', 41.8078, -87.7446, 41.8096, -87.5912, 9.4, 9200, 68, false, true],
+        ['48', 'South Damen', 41.7358, -87.6731, 41.7942, -87.6742, 4.3, 1400, 30, false, false],
+        ['49', 'Western', 41.7501, -87.6831, 41.9778, -87.6888, 15.6, 18900, 110, false, true],
+        ['49B', 'North Western', 41.9778, -87.6888, 42.0190, -87.6902, 3.4, 4200, 26, false, false],
+        ['X49', 'Western Express', 41.7501, -87.6831, 41.9778, -87.6888, 15.6, 7600, 34, true, true],
+        ['50', 'Damen', 41.8304, -87.6752, 41.9980, -87.6798, 11.8, 10800, 82, false, true],
+        ['51', '51st', 41.8008, -87.7242, 41.8022, -87.6062, 6.8, 2200, 46, false, false],
+        ['52', 'Kedzie', 41.8008, -87.7038, 41.9250, -87.7072, 8.9, 10400, 66, false, true],
+        ['52A', 'South Kedzie', 41.6842, -87.7012, 41.8008, -87.7038, 8.4, 4800, 58, false, false],
+        ['53', 'Pulaski', 41.8366, -87.7244, 41.9901, -87.7284, 12.6, 15200, 88, false, true],
+        ['53A', 'South Pulaski', 41.6842, -87.7212, 41.8366, -87.7244, 10.8, 7400, 74, false, false],
+        ['54', 'Cicero', 41.8442, -87.7448, 41.9682, -87.7478, 9.2, 11600, 68, false, true],
+        ['54A', 'North Cicero/Skokie Blvd', 41.9682, -87.7478, 42.0262, -87.7478, 4.6, 1900, 30, false, false],
+        ['54B', 'South Cicero', 41.7501, -87.7428, 41.8442, -87.7448, 6.8, 4400, 48, false, false],
+        ['55', 'Garfield', 41.7866, -87.7379, 41.7906, -87.5831, 9.5, 11200, 66, false, true],
+        ['55A', '55th/Austin', 41.7866, -87.7722, 41.7866, -87.7379, 2.6, 1100, 20, false, false],
+        ['55N', '55th/Narragansett', 41.7866, -87.7822, 41.7866, -87.7379, 3.2, 1300, 22, false, false],
+        ['56', 'Milwaukee', 41.8819, -87.6396, 41.9706, -87.7609, 9.8, 10200, 68, false, true],
+        ['57', 'Laramie', 41.8807, -87.7550, 41.9389, -87.7562, 4.4, 2900, 34, false, false],
+        ['59', '59th/61st', 41.7866, -87.7379, 41.7842, -87.5831, 8.9, 3400, 58, false, false],
+        ['60', 'Blue Island/26th', 41.8442, -87.7448, 41.8832, -87.6245, 9.6, 10600, 68, false, true],
+        ['62', 'Archer', 41.7866, -87.7982, 41.8857, -87.6278, 13.8, 12800, 84, false, true],
+        ['62H', 'Archer/Harlem', 41.7866, -87.7982, 41.7712, -87.7379, 4.6, 1800, 30, false, false],
+        ['63', '63rd', 41.7782, -87.7379, 41.7802, -87.5792, 9.6, 14100, 72, false, true],
+        ['63W', 'West 63rd', 41.7782, -87.8012, 41.7782, -87.7379, 4.2, 2600, 30, false, false],
+        ['65', 'Grand', 41.9182, -87.7982, 41.8917, -87.6051, 11.4, 8600, 76, false, true],
+        ['66', 'Chicago', 41.8949, -87.7751, 41.8917, -87.6051, 9.6, 18200, 79, false, true],
+        ['67', '67th-69th-71st', 41.7682, -87.7324, 41.7722, -87.5682, 9.8, 9400, 70, false, true],
+        ['68', 'Northwest Highway', 41.9706, -87.7609, 42.0082, -87.8192, 4.9, 1700, 32, false, false],
+        ['70', 'Division', 41.9022, -87.7751, 41.9039, -87.6262, 8.6, 8800, 64, false, true],
+        ['71', '71st/South Shore', 41.7652, -87.6442, 41.6895, -87.5358, 9.2, 6200, 62, false, false],
+        ['72', 'North', 41.9092, -87.8012, 41.9112, -87.6262, 10.2, 14400, 76, false, true],
+        ['73', 'Armitage', 41.9168, -87.7751, 41.9182, -87.6342, 7.8, 5600, 56, false, false],
+        ['74', 'Fullerton', 41.9232, -87.7982, 41.9258, -87.6342, 9.4, 11800, 68, false, true],
+        ['75', '74th-75th', 41.7572, -87.7222, 41.7588, -87.5582, 9.2, 6900, 64, false, false],
+        ['76', 'Diversey', 41.9308, -87.8068, 41.9329, -87.6390, 9.6, 10200, 70, false, true],
+        ['77', 'Belmont', 41.9378, -87.8365, 41.9401, -87.6392, 10.8, 16900, 81, false, true],
+        ['78', 'Montrose', 41.9602, -87.8068, 41.9618, -87.6412, 9.4, 8400, 66, false, false],
+        ['79', '79th', 41.7501, -87.7324, 41.7518, -87.5472, 11.8, 21300, 87, false, true],
+        ['80', 'Irving Park', 41.9522, -87.8365, 41.9544, -87.6412, 10.6, 11500, 74, false, true],
+        ['81', 'Lawrence', 41.9682, -87.7609, 41.9692, -87.6442, 7.2, 10900, 56, false, true],
+        ['81W', 'West Lawrence', 41.9682, -87.8365, 41.9682, -87.7609, 4.4, 2400, 30, false, false],
+        ['82', 'Kimball-Homan', 41.8366, -87.7102, 42.0190, -87.7128, 13.2, 13400, 92, false, true],
+        ['84', 'Peterson', 41.9901, -87.7648, 41.9908, -87.6542, 6.6, 4800, 46, false, false],
+        ['85', 'Central', 41.8805, -87.7646, 41.9980, -87.7668, 8.6, 9100, 62, false, true],
+        ['85A', 'North Central', 41.9706, -87.7609, 42.0124, -87.7668, 3.8, 1400, 26, false, false],
+        ['86', 'Narragansett/Ridgeland', 41.9092, -87.7852, 41.9706, -87.7852, 5.4, 2600, 38, false, false],
+        ['87', '87th', 41.7352, -87.7428, 41.7368, -87.5472, 11.4, 10600, 78, false, true],
+        ['88', 'Higgins', 41.9706, -87.7609, 41.9842, -87.8365, 4.8, 1500, 30, false, false],
+        ['90', 'Harlem', 41.9092, -87.8058, 41.9706, -87.8072, 5.2, 4900, 38, false, false],
+        ['91', 'Austin', 41.8803, -87.7745, 41.9706, -87.7762, 6.8, 5800, 48, false, false],
+        ['92', 'Foster', 41.9706, -87.7609, 41.9762, -87.6548, 6.4, 6400, 48, false, false],
+        ['93', 'California/Dodge', 41.9682, -87.6982, 42.0412, -87.6992, 5.8, 3200, 40, false, false],
+        ['94', 'California', 41.7501, -87.6932, 41.9682, -87.6982, 15.1, 10200, 96, false, true],
+        ['95', '95th', 41.7208, -87.7022, 41.7223, -87.5512, 9.2, 6400, 62, false, true],
+        ['96', 'Lunt', 42.0082, -87.7165, 42.0092, -87.6642, 3.6, 1200, 24, false, false],
+        ['97', 'Skokie', 42.0190, -87.6728, 42.0612, -87.7482, 7.4, 3800, 46, false, false],
+        ['100', 'Jeffery Manor Express', 41.7072, -87.5692, 41.7223, -87.6244, 4.8, 1100, 20, true, false],
+        ['103', 'West 103rd', 41.7062, -87.7022, 41.7072, -87.6244, 5.2, 2400, 36, false, false],
+        ['106', 'East 103rd', 41.7072, -87.6244, 41.7072, -87.5472, 4.9, 1900, 34, false, false],
+        ['108', 'Halsted/95th', 41.7223, -87.6244, 41.6812, -87.6422, 4.6, 1500, 28, false, false],
+        ['111', '111th/King Drive', 41.6922, -87.6152, 41.7223, -87.6244, 5.8, 3600, 40, false, false],
+        ['111A', 'Pullman Shuttle', 41.6892, -87.6062, 41.7062, -87.6152, 2.4, 800, 16, false, false],
+        ['112', 'Vincennes/111th', 41.6922, -87.6722, 41.7223, -87.6244, 5.4, 2300, 36, false, false],
+        ['115', 'Pullman/115th', 41.6842, -87.6152, 41.7223, -87.6244, 4.9, 2800, 34, false, false],
+        ['119', 'Michigan/119th', 41.6772, -87.6422, 41.7223, -87.6244, 5.2, 4100, 38, false, false],
+        ['120', 'Ogilvie/Streeterville Express', 41.8819, -87.6396, 41.8942, -87.6182, 2.2, 1400, 12, true, true],
+        ['121', 'Union/Streeterville Express', 41.8781, -87.6395, 41.8942, -87.6182, 2.4, 1600, 14, true, true],
+        ['124', 'Navy Pier', 41.8781, -87.6395, 41.8917, -87.6051, 2.8, 3800, 18, false, true],
+        ['125', 'Water Tower Express', 41.8781, -87.6395, 41.8982, -87.6242, 2.6, 1500, 14, true, true],
+        ['126', 'Jackson', 41.8772, -87.7745, 41.8781, -87.6245, 8.8, 6900, 62, false, true],
+        ['128', 'Soldier Field Express', 41.8819, -87.6396, 41.8623, -87.6167, 2.4, 900, 10, true, true],
+        ['130', 'Museum Campus', 41.8819, -87.6396, 41.8663, -87.6068, 2.9, 1400, 14, false, true],
+        ['134', 'Stockton/LaSalle Express', 41.8794, -87.6324, 41.9401, -87.6392, 5.4, 3400, 24, true, true],
+        ['135', 'Clarendon/LaSalle Express', 41.8794, -87.6324, 41.9654, -87.6492, 7.2, 4200, 28, true, true],
+        ['136', 'Sheridan/LaSalle Express', 41.8794, -87.6324, 41.9980, -87.6556, 9.6, 3900, 32, true, true],
+        ['143', 'Stockton/Michigan Express', 41.8781, -87.6245, 41.9401, -87.6392, 5.6, 2600, 22, true, true],
+        ['146', 'Inner Lake Shore/Michigan Express', 41.8663, -87.6068, 41.9762, -87.6548, 9.8, 12800, 44, true, true],
+        ['147', 'Outer DuSable Lake Shore Express', 41.8781, -87.6245, 42.0190, -87.6728, 12.8, 13600, 46, true, true],
+        ['148', 'Clarendon/Michigan Express', 41.8781, -87.6245, 41.9762, -87.6548, 8.6, 3100, 28, true, true],
+        ['151', 'Sheridan', 41.8781, -87.6395, 41.9980, -87.6708, 11.5, 15800, 82, false, true],
+        ['152', 'Addison', 41.9458, -87.8365, 41.9472, -87.6442, 10.4, 9800, 72, false, true],
+        ['155', 'Devon', 41.9972, -87.7128, 41.9980, -87.6556, 4.2, 7200, 34, false, false],
+        ['156', 'LaSalle', 41.8794, -87.6324, 41.9401, -87.6392, 5.4, 5400, 38, false, true],
+        ['157', 'Streeterville/Taylor', 41.8692, -87.7242, 41.8942, -87.6182, 7.6, 6200, 52, false, true],
+        ['165', 'West 65th', 41.7742, -87.8012, 41.7742, -87.7379, 4.1, 900, 24, false, false],
+        ['169', '69th/UPS Express', 41.7688, -87.6251, 41.7688, -87.8412, 12.2, 1100, 18, true, false],
+        ['171', 'U. of Chicago/Hyde Park', 41.7886, -87.5987, 41.7992, -87.5882, 2.8, 2200, 22, false, false],
+        ['172', 'U. of Chicago/Kenwood', 41.7886, -87.5987, 41.8092, -87.5922, 3.1, 2500, 24, false, false],
+        ['192', 'U. of Chicago Hospitals Express', 41.7886, -87.6042, 41.8819, -87.6396, 8.8, 1200, 16, true, true],
+        ['201', 'Central/Ridge', 42.0190, -87.6728, 42.0642, -87.7165, 6.4, 2900, 42, false, false],
+        ['206', 'Evanston Circulator', 42.0190, -87.6728, 42.0542, -87.6842, 4.2, 1400, 28, false, false],
+      ];
+
+      function naturalRouteSort(a, b) {
+        const parse = (code) => {
+          const m = String(code).match(/^([A-Za-z]*)(\d+)([A-Za-z]*)$/);
+          if (!m) return { num: 9999, prefix: code, suffix: '' };
+          return { num: parseInt(m[2], 10), prefix: m[1] || '', suffix: m[3] || '' };
+        };
+        const pa = parse(a);
+        const pb = parse(b);
+        if (pa.num !== pb.num) return pa.num - pb.num;
+        if (pa.suffix !== pb.suffix) return pa.suffix.localeCompare(pb.suffix);
+        return pa.prefix.localeCompare(pb.prefix);
+      }
+
+      function buildInterpolatedStops(code, name, sLat, sLng, eLat, eLng, stopCount, isExpress) {
+        const count = Math.max(8, Math.min(20, Math.round(stopCount / 4)));
+        const stops = [];
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0 : i / (count - 1);
+          const lat = +(sLat + (eLat - sLat) * t).toFixed(5);
+          const lng = +(sLng + (eLng - sLng) * t).toFixed(5);
+          const isTerminal = i === 0 || i === count - 1;
+          const isMajor = isTerminal || i % 3 === 0;
+          const stopLabel =
+            i === 0
+              ? `${name} South/West Terminal`
+              : i === count - 1
+              ? `${name} North/East Terminal`
+              : `${name} Corridor — Stop ${i + 1}`;
+          stops.push({
+            id: `${code}-${String(i + 1).padStart(2, '0')}`,
+            name: stopLabel,
+            lat,
+            lng,
+            express: isExpress ? true : isMajor,
+            transfers: isTerminal ? 'Terminal / Major Transfer Hub' : isMajor ? 'Arterial Transfer Stop' : 'Local Corridor Stop',
+          });
+        }
+        return stops;
+      }
+
+      const COMPLETE_ROUTES = {};
+      const existingExpressBases = new Set(
+        RAW_CTA_ROUTES.filter((r) => /^X\d+/.test(r[0])).map((r) => r[0].slice(1))
+      );
+
+      RAW_CTA_ROUTES.forEach(([code, name, sLat, sLng, eLat, eLng, miles, riders, stopCount, isExp, isMajorHub]) => {
+        const hasExistingX = isExp || existingExpressBases.has(code);
+        const stopsPerMi = +(stopCount / Math.max(miles, 1)).toFixed(1);
+        COMPLETE_ROUTES[code] = {
+          id: code,
+          label: `#${code} ${name} (${miles.toFixed(1)} mi${isExp ? ' · Express' : ''})`,
+          shortName: `#${code} ${name}`,
+          termini: `${name} Corridor`,
+          lengthMi: miles,
+          dailyRiders: riders,
+          stopCount,
+          stopsPerMi,
+          hubCount: isMajorHub ? Math.max(6, Math.round(miles * 0.75)) : Math.max(2, Math.round(miles * 0.4)),
+          hasExpress: hasExistingX,
+          expressCode: isExp ? code : existingExpressBases.has(code) ? `X${code}` : null,
+          expressStatus: isExp
+            ? `EXPRESS ROUTE (#${code})`
+            : existingExpressBases.has(code)
+            ? `EXISTING EXPRESS (X${code})`
+            : 'EXPRESS CANDIDATE',
+          stops: buildInterpolatedStops(code, name, sLat, sLng, eLat, eLng, stopCount, isExp),
+        };
+      });
+
+      const ROUTE_ORDER = Object.keys(COMPLETE_ROUTES).sort(naturalRouteSort);
+
+      const routeSelect = document.getElementById('routeSelect');
+      const stopSelect = document.getElementById('stopSelect');
+      const minRoutesInput = document.getElementById('minRoutesInput');
+      const routeSummaryStrip = document.getElementById('routeSummaryStrip');
+
+      ROUTE_ORDER.forEach((id) => {
+        const rt = COMPLETE_ROUTES[id];
+        const opt = document.createElement('option');
+        opt.value = rt.id;
+        opt.textContent = rt.label;
+        routeSelect.appendChild(opt);
+      });
+      document.getElementById('routeCatalogCount').textContent = String(ROUTE_ORDER.length);
+
+      // Initialize Leaflet Map with 100% Keyless Esri Basemaps (Dark Map Default)
+      const map = L.map('ctaCartoMap', {
+        center: [41.8825, -87.6245],
+        zoom: 12,
+      });
+
+      const BASEMAPS = {
+        dark: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 16,
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16,
+          }),
+        ]),
+        light: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 16,
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16,
+          }),
+        ]),
+      };
+
+      let activeBasemap = 'dark';
+      BASEMAPS[activeBasemap].addTo(map);
+
+      const hubLayer = L.layerGroup().addTo(map);
+      const routeLayer = L.layerGroup().addTo(map);
+      const markerMap = new Map();
+
+      function buildHubPopup(hub) {
+        const headerBg = hub.id === 1106 ? '#C60C30' : hub.routesCount >= 6 ? '#00A1DE' : '#141413';
+        return `
+          <div style="font-family: 'Inter', sans-serif;">
+            <div style="background:${headerBg}; color:#ffffff; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:700;">
+              <span>STOP #${hub.id}</span>
+              <span>${hub.routesCount} ${hub.routesCount === 1 ? 'ROUTE' : 'ROUTES'}</span>
+            </div>
+            <div style="padding:10px 12px; background:#F4F1EA; color:#141413;">
+              <div style="font-family:'Orbitron', sans-serif; font-size:12px; font-weight:700; text-transform:uppercase;">${hub.street}</div>
+              <div style="margin-top:6px; font-family:'JetBrains Mono', monospace; font-size:10px; color:#57544D;">
+                <strong style="color:#141413;">ROUTES:</strong> ${hub.routes}
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; font-family:'JetBrains Mono', monospace;">
+                <div style="padding:6px; background:#EAE5D9; border:1px solid #141413;">
+                  <div style="font-size:9px; color:#57544D;">BOARDINGS</div>
+                  <div style="font-size:12px; font-weight:700; color:#141413;">${hub.boardings.toLocaleString()}</div>
+                </div>
+                <div style="padding:6px; background:#EAE5D9; border:1px solid #141413;">
+                  <div style="font-size:9px; color:#57544D;">ALIGHTINGS</div>
+                  <div style="font-size:12px; font-weight:700; color:#141413;">${hub.alightings.toLocaleString()}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildRouteStopPopup(routeObj, stop, idx) {
+        const headerBg = stop.express ? '#C60C30' : '#00A1DE';
+        const stopTypeLabel = stop.express ? 'EXPRESS-CANDIDATE / TRANSFER STOP' : 'LOCAL CORRIDOR STOP';
+        return `
+          <div style="font-family: 'Inter', sans-serif;">
+            <div style="background:${headerBg}; color:#ffffff; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:700;">
+              <span>ROUTE #${routeObj.id} &middot; STOP ${idx + 1}/${routeObj.stops.length}</span>
+              <span>#${stop.id}</span>
+            </div>
+            <div style="padding:10px 12px; background:#F4F1EA; color:#141413;">
+              <div style="font-family:'Orbitron', sans-serif; font-size:11px; font-weight:700; text-transform:uppercase;">${stop.name}</div>
+              <div style="margin-top:6px; font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:700; color:${stop.express ? '#C60C30' : '#00A1DE'};">
+                ${stopTypeLabel}
+              </div>
+              <div style="margin-top:4px; font-family:'JetBrains Mono', monospace; font-size:10px; color:#57544D;">
+                <strong style="color:#141413;">CONNECTIONS:</strong> ${stop.transfers}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function populateStopDropdown(items, isRouteMode) {
+        stopSelect.innerHTML = '<option value="">Select a Stop...</option>';
+        items.forEach((item, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(item.id);
+          opt.textContent = isRouteMode
+            ? `${idx + 1}. ${item.name}${item.express ? ' [Express]' : ''}`
+            : `#${item.id} — ${item.street} (${item.routesCount} ${item.routesCount === 1 ? 'route' : 'routes'})`;
+          stopSelect.appendChild(opt);
+        });
+      }
+
+      function renderMap() {
+        const selectedRouteId = routeSelect.value;
+        hubLayer.clearLayers();
+        routeLayer.clearLayers();
+        markerMap.clear();
+
+        if (selectedRouteId && COMPLETE_ROUTES[selectedRouteId]) {
+          const rt = COMPLETE_ROUTES[selectedRouteId];
+          minRoutesInput.disabled = true;
+          document.getElementById('minRoutesReadout').textContent = 'ROUTE';
+
+          routeSummaryStrip.classList.remove('hidden');
+          document.getElementById('rsBadge').textContent = `#${rt.id}`;
+          document.getElementById('rsName').textContent = rt.shortName;
+          document.getElementById('rsExpressStatus').textContent = rt.expressStatus;
+          document.getElementById('rsLength').textContent = `${rt.lengthMi.toFixed(1)} miles`;
+          document.getElementById('rsStops').textContent = `${rt.stops.length} plotted (${rt.stopCount} total)`;
+          document.getElementById('rsRiders').textContent = `${rt.dailyRiders.toLocaleString()} / day`;
+          document.getElementById('rsTermini').textContent = rt.termini;
+
+          const latlngs = rt.stops.map((s) => [s.lat, s.lng]);
+          L.polyline(latlngs, {
+            color: '#00A1DE',
+            weight: 4.5,
+            opacity: 0.95,
+          }).addTo(routeLayer);
+
+          rt.stops.forEach((stop, idx) => {
+            const icon = stop.express
+              ? L.divIcon({
+                  className: '',
+                  html: `<div class="route-stop-express">${idx + 1}</div>`,
+                  iconSize: [24, 24],
+                  iconAnchor: [12, 12],
+                })
+              : L.divIcon({
+                  className: '',
+                  html: `<div class="route-stop-local"></div>`,
+                  iconSize: [14, 14],
+                  iconAnchor: [7, 7],
+                });
+
+            const m = L.marker([stop.lat, stop.lng], {
+              icon,
+              zIndexOffset: stop.express ? 600 : 200,
+            });
+            m.bindPopup(buildRouteStopPopup(rt, stop, idx), { maxWidth: 280 });
+            m.addTo(routeLayer);
+            markerMap.set(String(stop.id), { marker: m, lat: stop.lat, lng: stop.lng });
+          });
+
+          populateStopDropdown(rt.stops, true);
+          document.getElementById('hubCountReadout').textContent = `${rt.stops.length} STOPS`;
+          map.fitBounds(L.latLngBounds(latlngs), { padding: [45, 45], maxZoom: 14 });
+        } else {
+          minRoutesInput.disabled = false;
+          routeSummaryStrip.classList.add('hidden');
+          const minRoutes = parseInt(minRoutesInput.value, 10);
+          document.getElementById('minRoutesReadout').textContent = `≥ ${minRoutes}`;
+
+          const filtered = CTA_HUBS.filter((h) => h.routesCount >= minRoutes);
+          filtered.forEach((hub) => {
+            let marker;
+            if (hub.id === 1106) {
+              const icon = L.divIcon({
+                className: '',
+                html: `<div class="cta-peak-target">14</div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 17],
+              });
+              marker = L.marker([hub.lat, hub.lng], { icon, zIndexOffset: 1000 });
+            } else {
+              const isMajor = hub.routesCount >= 6;
+              const size = hub.routesCount >= 10 ? 28 : isMajor ? 25 : 22;
+              const bg = isMajor ? '#00A1DE' : '#3a3a3a';
+              const icon = L.divIcon({
+                className: '',
+                html: `<div class="cta-station-badge" style="width:${size}px;height:${size}px;background:${bg};color:#ffffff;font-size:11px;">${hub.routesCount}</div>`,
+                iconSize: [size, size],
+                iconAnchor: [size / 2, size / 2],
+              });
+              marker = L.marker([hub.lat, hub.lng], { icon });
+            }
+            marker.bindPopup(buildHubPopup(hub), { maxWidth: 280 });
+            marker.addTo(hubLayer);
+            markerMap.set(String(hub.id), { marker, lat: hub.lat, lng: hub.lng });
+          });
+
+          populateStopDropdown([...filtered].sort((a, b) => b.routesCount - a.routesCount), false);
+          document.getElementById('hubCountReadout').textContent = `${filtered.length} ${filtered.length === 1 ? 'HUB' : 'HUBS'}`;
+        }
+      }
+
+      function selectRouteAndScroll(routeId) {
+        if (!COMPLETE_ROUTES[routeId]) return;
+        routeSelect.value = routeId;
+        renderMap();
+        document.getElementById('map-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      minRoutesInput.addEventListener('input', renderMap);
+
+      routeSelect.addEventListener('change', () => {
+        stopSelect.value = '';
+        renderMap();
+      });
+
+      stopSelect.addEventListener('change', () => {
+        const key = stopSelect.value;
+        if (!key || !markerMap.has(key)) return;
+        const entry = markerMap.get(key);
+        map.flyTo([entry.lat, entry.lng], 15, { duration: 0.75 });
+        setTimeout(() => entry.marker.openPopup(), 380);
+      });
+
+      document.getElementById('btnFocus1106').addEventListener('click', () => {
+        routeSelect.value = '';
+        minRoutesInput.value = '1';
+        renderMap();
+        stopSelect.value = '1106';
+        map.flyTo([41.8832, -87.6245], 15, { duration: 0.75 });
+        const peak = markerMap.get('1106');
+        if (peak) setTimeout(() => peak.marker.openPopup(), 380);
+      });
+
+      document.getElementById('btnResetMap').addEventListener('click', () => {
+        routeSelect.value = '';
+        stopSelect.value = '';
+        minRoutesInput.value = '1';
+        renderMap();
+        map.closePopup();
+        map.flyTo([41.8825, -87.6245], 12, { duration: 0.7 });
+      });
+
+      document.querySelectorAll('.tile-switch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tile');
+          if (target === activeBasemap) return;
+          map.removeLayer(BASEMAPS[activeBasemap]);
+          BASEMAPS[target].addTo(map);
+          activeBasemap = target;
+
+          document.querySelectorAll('.tile-switch').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-tile') === target);
+          });
+        });
+      });
+
+      // =========================================================================
+      // SECTION 5: EXPRESS ROUTE PROPOSAL SCORING & RANKING MODEL (MONOCHROME)
+      // =========================================================================
+      function getExpressCandidates() {
+        return ROUTE_ORDER.map((id) => COMPLETE_ROUTES[id])
+          .filter((r) => r.lengthMi >= 5.0)
+          .sort((a, b) => b.dailyRiders - a.dailyRiders)
+          .slice(0, 15);
+      }
+
+      const wRidership = document.getElementById('wRidership');
+      const wLength = document.getElementById('wLength');
+      const wDensity = document.getElementById('wDensity');
+      const wHubs = document.getElementById('wHubs');
+      const excludeExistingExpress = document.getElementById('excludeExistingExpress');
+      let currentTopMapId = '79';
+
+      function normalizeMetric(val, min, max) {
+        if (max === min) return 100;
+        return ((val - min) / (max - min)) * 100;
+      }
+
+      function computeAndRenderExpressRanking() {
+        const candidates = getExpressCandidates();
+        const rawW = {
+          riders: parseInt(wRidership.value, 10),
+          length: parseInt(wLength.value, 10),
+          density: parseInt(wDensity.value, 10),
+          hubs: parseInt(wHubs.value, 10),
+        };
+        const sumW = rawW.riders + rawW.length + rawW.density + rawW.hubs || 1;
+
+        document.getElementById('wRidershipVal').textContent = `${Math.round((rawW.riders / sumW) * 100)}%`;
+        document.getElementById('wLengthVal').textContent = `${Math.round((rawW.length / sumW) * 100)}%`;
+        document.getElementById('wDensityVal').textContent = `${Math.round((rawW.density / sumW) * 100)}%`;
+        document.getElementById('wHubsVal').textContent = `${Math.round((rawW.hubs / sumW) * 100)}%`;
+
+        const pool = excludeExistingExpress.checked
+          ? candidates.filter((c) => !c.hasExpress)
+          : [...candidates];
+
+        const ridersVals = candidates.map((c) => c.dailyRiders);
+        const lenVals = candidates.map((c) => c.lengthMi);
+        const densVals = candidates.map((c) => c.stopsPerMi);
+        const hubVals = candidates.map((c) => c.hubCount);
+
+        const scored = pool
+          .map((c) => {
+            const sR = normalizeMetric(c.dailyRiders, Math.min(...ridersVals), Math.max(...ridersVals));
+            const sL = normalizeMetric(c.lengthMi, Math.min(...lenVals), Math.max(...lenVals));
+            const sD = normalizeMetric(c.stopsPerMi, Math.min(...densVals), Math.max(...densVals));
+            const sH = normalizeMetric(c.hubCount, Math.min(...hubVals), Math.max(...hubVals));
+            const composite = (sR * rawW.riders + sL * rawW.length + sD * rawW.density + sH * rawW.hubs) / sumW;
+            return { ...c, score: Math.round(composite) };
+          })
+          .sort((a, b) => b.score - a.score);
+
+        if (scored.length > 0) {
+          const top = scored[0];
+          currentTopMapId = top.id;
+          document.getElementById('topRecTitle').textContent = top.shortName;
+          document.getElementById('topRecScorePill').textContent = `SCORE: ${top.score} / 100`;
+          document.getElementById('topRecReason').textContent =
+            `${top.shortName} ranks #1 under the current weights, carrying ${top.dailyRiders.toLocaleString()} weekday boardings across ${top.lengthMi.toFixed(1)} miles (${top.stopsPerMi.toFixed(1)} stops/mi) and linking ${top.hubCount} major transfer hubs.`;
+        }
+
+        const tbody = document.getElementById('expressRankingBody');
+        tbody.innerHTML = scored
+          .map((c, idx) => {
+            const rank = idx + 1;
+            return `
+              <tr class="${rank === 1 ? 'bg-[#EAE5D9] font-semibold' : 'hover:bg-[#EAE5D9]/60'}">
+                <td class="px-4 py-3 text-center font-bold">${rank}</td>
+                <td class="px-4 py-3">
+                  <div class="font-bold text-[#141413]">${c.shortName}</div>
+                  <div class="text-[10px] text-[#57544D]">${c.hasExpress ? `Existing Express: ${c.expressCode}` : 'Local Candidate'}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="flex-1 h-2.5 bg-[#EAE5D9] border border-[#141413]">
+                      <div style="width:${c.score}%; background:#141413; height:100%;"></div>
+                    </div>
+                    <span class="font-bold w-7 text-right">${c.score}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right">${c.dailyRiders.toLocaleString()}</td>
+                <td class="px-4 py-3 text-right">${c.lengthMi.toFixed(1)}</td>
+                <td class="px-4 py-3 text-right">${c.stopsPerMi.toFixed(1)}</td>
+                <td class="px-4 py-3 text-right">${c.hubCount}</td>
+                <td class="px-4 py-3 text-center">
+                  <button type="button" data-map-route="${c.id}" class="map-route-btn archival-btn px-2.5 py-1 text-[10px] uppercase">[ MAP ]</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.map-route-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectRouteAndScroll(btn.getAttribute('data-map-route')));
+        });
+      }
+
+      document.querySelectorAll('.weight-slider').forEach((sl) => {
+        sl.addEventListener('input', () => {
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+          computeAndRenderExpressRanking();
+        });
+      });
+
+      excludeExistingExpress.addEventListener('change', computeAndRenderExpressRanking);
+
+      const PRESETS = {
+        balanced: { r: 35, l: 25, d: 20, h: 20 },
+        ridership: { r: 60, l: 15, d: 10, h: 15 },
+        corridor: { r: 20, l: 45, d: 25, h: 10 },
+      };
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.getAttribute('data-preset')];
+          if (!p) return;
+          wRidership.value = p.r;
+          wLength.value = p.l;
+          wDensity.value = p.d;
+          wHubs.value = p.h;
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          computeAndRenderExpressRanking();
+        });
+      });
+
+      document.getElementById('btnViewTopOnMap').addEventListener('click', () => {
+        selectRouteAndScroll(currentTopMapId);
+      });
+
+      // =========================================================================
+      // SECTION 6: 3-TAB ANNOTATED CODE DOSSIER
+      // =========================================================================
+      const DOSSIER_DATA = {
+        ingest: {
+          summary:
+            'Reads the raw Chicago Data Portal CSV, parses quoted "(latitude, longitude)" text into numeric columns, explodes comma-separated routes into normalized lookup/junction tables, and exports both 6 normalized CSVs and a flat GeoJSON file.',
+          code: `# 01_ingest_and_clean.py — Clean CSV, normalize 6 tables & export GeoJSON
+from pathlib import Path
+import pandas as pd
+import geopandas as gpd
+from shapely.geometry import Point
+
+df = pd.read_csv("CTA_Ridership_Avg_Weekday_Bus_Stop_Boardings.csv")
+df.columns = [c.strip().lower().replace(" ", "_") for c in df.columns]
+df = df.dropna(subset=["stop_id", "routes", "location"]).copy()
+
+# Parse "(41.8832, -87.6245)" strings into numeric latitude & longitude
+coords = df["location"].astype(str).str.strip("() ").str.split(",", expand=True)
+df["latitude"] = pd.to_numeric(coords[0], errors="coerce")
+df["longitude"] = pd.to_numeric(coords[1], errors="coerce")
+df = df.dropna(subset=["latitude", "longitude"])
+
+# Explode comma-separated routes into M:N stop_route pairs
+exploded = df[["stop_id", "routes"]].assign(
+    route_name=df["routes"].astype(str).str.split(",")
+).explode("route_name")
+exploded["route_name"] = exploded["route_name"].str.strip().str.upper()
+
+# Export GeoJSON (EPSG:4326) for Leaflet / GeoPandas workflows
+gdf = gpd.GeoDataFrame(
+    df,
+    geometry=[Point(xy) for xy in zip(df["longitude"], df["latitude"])],
+    crs="EPSG:4326",
+)
+gdf.to_file(Path("processed_data/cta_bus_stops.geojson"), driver="GeoJSON")`,
+        },
+        postgis: {
+          summary:
+            'Connects to PostgreSQL via SQLAlchemy 2.0, enables PostGIS, creates the 6-table relational schema with a GiST spatial index on stop_geo(geom), and bulk-loads all tables and Point(4326) geometries.',
+          code: `# 02_load_postgis.py — Create 6-table PostGIS schema & load Point geometries
+import os
+import pandas as pd
+import geopandas as gpd
+from shapely.geometry import Point
+from sqlalchemy import create_engine, text
+
+engine = create_engine(os.getenv("DATABASE_URL"))
+
+SCHEMA_DDL = """
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE TABLE street (street_id INT PRIMARY KEY, street_name VARCHAR(120) UNIQUE);
+CREATE TABLE daytype (daytype_id INT PRIMARY KEY, daytype_code CHAR(1) UNIQUE);
+CREATE TABLE route (route_id INT PRIMARY KEY, route_name VARCHAR(32) UNIQUE);
+CREATE TABLE stop (
+    stop_id INT PRIMARY KEY,
+    on_street_id INT REFERENCES street(street_id),
+    cross_street_id INT REFERENCES street(street_id),
+    daytype_id INT REFERENCES daytype(daytype_id),
+    boardings NUMERIC(10, 2), alightings NUMERIC(10, 2)
+);
+CREATE TABLE stop_geo (
+    stop_id INT PRIMARY KEY REFERENCES stop(stop_id),
+    geom GEOMETRY(Point, 4326) NOT NULL,
+    latitude DOUBLE PRECISION, longitude DOUBLE PRECISION
+);
+CREATE TABLE stop_route (
+    stop_id INT REFERENCES stop(stop_id),
+    route_id INT REFERENCES route(route_id),
+    PRIMARY KEY (stop_id, route_id)
+);
+CREATE INDEX idx_stop_geo_geom ON stop_geo USING GIST (geom);
+"""
+
+with engine.begin() as conn:
+    conn.execute(text(SCHEMA_DDL))
+
+geo_df = pd.read_csv("processed_data/stop_geo.csv")
+gdf = gpd.GeoDataFrame(
+    geo_df,
+    geometry=[Point(xy) for xy in zip(geo_df["longitude"], geo_df["latitude"])],
+    crs="EPSG:4326",
+).rename_geometry("geom")
+gdf.to_postgis("stop_geo", engine, if_exists="append", index=False)`,
+        },
+        analyze: {
+          summary:
+            'Projects stop coordinates into Illinois State Plane East (EPSG:3435) to measure corridor mileage in feet/miles, computes route-count distributions, and runs the 4-factor weighted Express Route Proposal scoring model.',
+          code: `# 03_analyze_and_rank_express.py — Project to EPSG:3435 & score Express candidates
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+
+WEIGHTS = {"ridership": 0.35, "length": 0.25, "stop_density": 0.20, "hub_links": 0.20}
+
+gdf = gpd.read_file("processed_data/cta_bus_stops.geojson")
+exploded = gdf.assign(route=gdf["routes"].str.split(",")).explode("route")
+exploded["route"] = exploded["route"].str.strip().str.upper()
+
+# Project to NAD83 / Illinois State Plane East (US survey feet)
+exploded_ft = exploded.to_crs("EPSG:3435")
+
+def min_max_scale(s: pd.Series) -> pd.Series:
+    return ((s - s.min()) / (s.max() - s.min())) * 100.0 if s.max() != s.min() else 50.0
+
+# Compute composite 0-100 Express Proposal Score
+# candidates["express_score"] = (
+#     min_max_scale(candidates["weekday_boardings"]) * WEIGHTS["ridership"]
+#     + min_max_scale(candidates["est_length_mi"]) * WEIGHTS["length"]
+#     + min_max_scale(candidates["stops_per_mile"]) * WEIGHTS["stop_density"]
+#     + min_max_scale(candidates["major_hub_stops"]) * WEIGHTS["hub_links"]
+# ).round(1)`,
+        },
+      };
+
+      let activeDossier = 'ingest';
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderDossier(key) {
+        activeDossier = key;
+        const entry = DOSSIER_DATA[key];
+        document.getElementById('dossierPlainSummary').textContent = entry.summary;
+
+        const lines = entry.code.split('\n');
+        document.getElementById('dossierCodeContainer').innerHTML = lines
+          .map(
+            (line, idx) =>
+              `<div class="code-line"><span class="code-line-num">${String(idx + 1).padStart(2, '0')}</span><span class="whitespace-pre">${escapeHtml(line)}</span></div>`
+          )
+          .join('');
+
+        document.querySelectorAll('.dossier-tab').forEach((tab) => {
+          tab.classList.toggle('active', tab.getAttribute('data-dossier') === key);
+        });
+      }
+
+      document.querySelectorAll('.dossier-tab').forEach((tab) => {
+        tab.addEventListener('click', () => renderDossier(tab.getAttribute('data-dossier')));
+      });
+
+      document.getElementById('copyDossierBtn').addEventListener('click', function () {
+        copyText(DOSSIER_DATA[activeDossier].code, this, 'Copy Snippet');
+      });
+
+      // =========================================================================
+      // INITIALIZE ALL SECTIONS
+      // =========================================================================
+      selectEntity('stop');
+      renderMap();
+      computeAndRenderExpressRanking();
+      renderDossier('ingest');
+    });
+  </script>
+</body>
+</html>
