@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life &amp; Travels Globe | Harry's</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/globe.gl"></script>
+    <style>
+        :root {
+            --bg-dark: #0d0e12;
+            --card-bg: rgba(20, 22, 28, 0.82);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --gold: #ffd700;
+            --red-line: #ff3b5c;
+            --text-main: #f4f4f4;
+            --text-muted: #a9aeb8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(255, 215, 0, 0.05), rgba(13, 14, 18, 0.99) 60%) var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .page-wrap {
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 1.25rem 1.75rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+            min-height: 100vh;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .back-link, .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 0.55rem 1.15rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--card-border);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ctrl-btn.primary {
+            background: var(--gold);
+            color: #111111;
+            border-color: var(--gold);
+        }
+
+        .back-link:hover, .ctrl-btn:hover {
+            border-color: var(--gold);
+            box-shadow: 0 0 16px rgba(255, 215, 0, 0.28);
+        }
+
+        .title-group h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.35rem, 2.5vw, 2.1rem);
+            margin: 0;
+            color: #ffffff;
+        }
+
+        .title-group h1 span { color: var(--gold); }
+
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        /* Main Globe + Story Card */
+        .stage-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 1.25rem;
+            align-items: stretch;
+        }
+
+        .globe-card {
+            position: relative;
+            background: #06070a;
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            overflow: hidden;
+            min-height: 500px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        #globeViz {
+            width: 100%;
+            height: 520px;
+            cursor: grab;
+        }
+
+        #globeViz:active { cursor: grabbing; }
+
+        .globe-overlay-badge {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 5;
+            background: rgba(13, 14, 18, 0.82);
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            backdrop-filter: blur(6px);
+            border-radius: 14px;
+            padding: 0.55rem 0.95rem;
+            pointer-events: none;
+        }
+
+        .overlay-year {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--gold);
+            line-height: 1.1;
+        }
+
+        .overlay-sub {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 0.15rem;
+        }
+
+        .legend-badge {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            z-index: 5;
+            display: flex;
+            gap: 1rem;
+            background: rgba(13, 14, 18, 0.78);
+            border: 1px solid var(--card-border);
+            border-radius: 999px;
+            padding: 0.35rem 0.9rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .dash-swatch {
+            display: inline-block;
+            width: 18px;
+            border-top: 2px dashed var(--red-line);
+            vertical-align: middle;
+            margin-right: 0.4rem;
+        }
+
+        .dot-swatch {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--gold);
+            vertical-align: middle;
+            margin-right: 0.4rem;
+        }
+
+        /* Story Card */
+        .story-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 1.5rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        .story-date {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            color: var(--gold);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .story-location {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.25rem, 2vw, 1.65rem);
+            color: #ffffff;
+            margin: 0 0 0.25rem;
+        }
+
+        .story-role {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #ff8095;
+            margin: 0 0 1rem;
+        }
+
+        .story-photo-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            background: #14161d;
+            margin-bottom: 1rem;
+        }
+
+        .story-photo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .story-desc {
+            color: #dfe2e8;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            margin: 0 0 auto;
+        }
+
+        .story-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .step-counter {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Scrollable Time Scale */
+        .timeline-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            padding: 1.1rem 1.4rem 1.25rem;
+        }
+
+        .scrubber-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .scrubber-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--gold);
+            white-space: nowrap;
+        }
+
+        #timeSlider {
+            flex: 1;
+            accent-color: var(--gold);
+            cursor: pointer;
+        }
+
+        .timeline-scroll {
+            display: flex;
+            gap: 0.75rem;
+            overflow-x: auto;
+            padding: 0.35rem 0.15rem 0.5rem;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .timeline-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .timeline-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.35);
+            border-radius: 999px;
+        }
+
+        .time-node {
+            flex: 0 0 auto;
+            min-width: 155px;
+            text-align: left;
+            padding: 0.65rem 0.9rem;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .time-node:hover {
+            border-color: rgba(255, 215, 0, 0.55);
+            color: #ffffff;
+        }
+
+        .time-node.visited {
+            border-color: rgba(255, 59, 92, 0.45);
+        }
+
+        .time-node.active {
+            background: rgba(255, 215, 0, 0.14);
+            border-color: var(--gold);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 215, 0, 0.15);
+        }
+
+        .node-date {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            color: var(--gold);
+            margin-bottom: 0.2rem;
+        }
+
+        .node-city {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .node-tag {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 170px;
+        }
+
+        @media (max-width: 980px) {
+            .stage-grid { grid-template-columns: 1fr; }
+            .globe-card { min-height: 380px; }
+            #globeViz { height: 380px; }
+        }
+
+        @media (max-width: 560px) {
+            .page-wrap { padding: 1rem; }
+            #globeViz { height: 330px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrap">
+        <header class="top-bar">
+            <a href="../index.html" class="back-link">← Back to Harry's</a>
+            <div class="title-group">
+                <h1>Life &amp; <span>Travels</span> Timelapse</h1>
+            </div>
+            <div class="controls-group">
+                <button id="playBtn" class="ctrl-btn primary">▶ Play Timelapse</button>
+                <button id="restartBtn" class="ctrl-btn">↺ Restart</button>
+            </div>
+        </header>
+
+        <main class="stage-grid">
+            <div class="globe-card">
+                <div class="globe-overlay-badge">
+                    <div class="overlay-year" id="badgeDate">--</div>
+                    <div class="overlay-sub" id="badgeCity">--</div>
+                </div>
+                <div id="globeViz"></div>
+                <div class="legend-badge">
+                    <span><span class="dash-swatch"></span>Move / Travel Path</span>
+                    <span><span class="dot-swatch"></span>Stop</span>
+                </div>
+            </div>
+
+            <aside class="story-card">
+                <div class="story-date" id="storyDate">--</div>
+                <h2 class="story-location" id="storyLocation">--</h2>
+                <div class="story-role" id="storyRole">--</div>
+
+                <div class="story-photo-wrap">
+                    <img id="storyPhoto" src="" alt="Location photo">
+                </div>
+
+                <p class="story-desc" id="storyDesc"></p>
+
+                <div class="story-nav">
+                    <button id="prevBtn" class="ctrl-btn">← Prev</button>
+                    <span class="step-counter" id="stepCounter">1 / 1</span>
+                    <button id="nextBtn" class="ctrl-btn">Next →</button>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Scrollable Time Scale -->
+        <section class="timeline-panel">
+            <div class="scrubber-row">
+                <span class="scrubber-label" id="startYearLbl">START</span>
+                <input id="timeSlider" type="range" min="0" max="0" step="1" value="0">
+                <span class="scrubber-label" id="endYearLbl">PRESENT</span>
+            </div>
+            <div id="timelineScroll" class="timeline-scroll"></div>
+        </section>
+    </div>
+
+    <script>
+        // =====================================================================
+        // EDIT YOUR LIFE & TRAVEL TIMELINE HERE (Chronological order)
+        // Put photos in assets/Travels/ and reference them as ../assets/Travels/file.jpg
+        // =====================================================================
+        const LIFE_TIMELINE = [
+            {
+                date: "1993",
+                city: "Hometown, USA",
+                role: "Born & Raised",
+                lat: 41.8781,
+                lng: -87.6298,
+                description: "Where it all started—growing up, early curiosity for building things, and first road trips.",
+                photo: "../assets/Travels/birth.jpg"
+            },
+            {
+                date: "2011 – 2016",
+                city: "Berkeley, California",
+                role: "University & Engineering",
+                lat: 37.8715,
+                lng: -122.2730,
+                description: "Studied engineering, built distributed-parameter control models, and explored the Bay Area.",
+                photo: "../assets/Travels/berkeley.jpg"
+            },
+            {
+                date: "2017",
+                city: "Rio de Janeiro, Brazil",
+                role: "GIS & Fieldwork",
+                lat: -22.9068,
+                lng: -43.1729,
+                description: "Worked on geospatial street-network algorithms, explored coastal trails, and soaked in Brazilian culture.",
+                photo: "../assets/Travels/rio.jpg"
+            },
+            {
+                date: "2019 – 2023",
+                city: "Chicago, Illinois",
+                role: "Engineering & Transit Analysis",
+                lat: 41.8818,
+                lng: -87.6231,
+                description: "Lived in the Windy City, analyzed CTA bus routes, and enjoyed lakefront summers.",
+                photo: "../assets/Travels/chicago.jpg"
+            },
+            {
+                date: "2024 – 2025",
+                city: "Atlanta, Georgia",
+                role: "Georgia Tech — MS Analytics",
+                lat: 33.7756,
+                lng: -84.3963,
+                description: "Dove deep into Monte Carlo simulation, machine learning, and data visualization at Georgia Tech.",
+                photo: "../assets/Travels/atlanta.jpg"
+            },
+            {
+                date: "2026 – Present",
+                city: "Santiago, Chile",
+                role: "Living in South America",
+                lat: -33.4489,
+                lng: -70.6693,
+                description: "Exploring the Andes, improving Spanish, and building new data science and creative web projects.",
+                photo: "../assets/Travels/santiago.jpg"
+            }
+        ];
+
+        // Fallback SVG if a photo hasn't been added yet
+        const makePlaceholder = (city, date) =>
+            `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+                `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+                    <rect width="800" height="500" fill="#14161d"/>
+                    <rect x="24" y="24" width="752" height="452" rx="18" fill="none" stroke="#ffd700" stroke-opacity="0.35" stroke-dasharray="8 8"/>
+                    <text x="400" y="225" fill="#ffd700" font-family="sans-serif" font-size="24" font-weight="bold" text-anchor="middle">${city}</text>
+                    <text x="400" y="262" fill="#ff3b5c" font-family="sans-serif" font-size="16" text-anchor="middle">${date}</text>
+                    <text x="400" y="302" fill="#888" font-family="sans-serif" font-size="14" text-anchor="middle">Add photo to assets/Travels/ to display here</text>
+                </svg>`
+            )}`;
+
+        // Initialize 3D Globe
+        const globeEl = document.getElementById('globeViz');
+        const world = Globe()(globeEl)
+            .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-night.jpg')
+            .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+            .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
+            .atmosphereColor('#ffd700')
+            .atmosphereAltitude(0.14)
+            // Red dashed travel arcs
+            .arcColor(() => '#ff3b5c')
+            .arcDashLength(0.42)
+            .arcDashGap(0.24)
+            .arcDashAnimateTime(1800)
+            .arcStroke(0.75)
+            .arcAltitudeAutoScale(0.35)
+            // Gold location dots
+            .pointLat('lat')
+            .pointLng('lng')
+            .pointColor(d => d.isCurrent ? '#ffffff' : '#ffd700')
+            .pointAltitude(d => d.isCurrent ? 0.045 : 0.018)
+            .pointRadius(d => d.isCurrent ? 0.72 : 0.45)
+            .pointLabel(d => `<b>${d.city}</b><br/>${d.date} — ${d.role}`)
+            .onPointClick(d => {
+                stopTimelapse();
+                goToStep(d.idx);
+            });
+
+        // Keep globe sized to its container
+        function resizeGlobe() {
+            world.width(globeEl.clientWidth);
+            world.height(globeEl.clientHeight);
+        }
+        window.addEventListener('resize', resizeGlobe);
+        resizeGlobe();
+
+        // Build Timeline UI
+        const slider = document.getElementById('timeSlider');
+        const timelineScroll = document.getElementById('timelineScroll');
+        slider.max = LIFE_TIMELINE.length - 1;
+        document.getElementById('startYearLbl').textContent = LIFE_TIMELINE[0].date;
+        document.getElementById('endYearLbl').textContent = LIFE_TIMELINE[LIFE_TIMELINE.length - 1].date;
+
+        LIFE_TIMELINE.forEach((item, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'time-node';
+            btn.innerHTML = `
+                <div class="node-date">${item.date}</div>
+                <div class="node-city">${item.city}</div>
+                <div class="node-tag">${item.role}</div>
+            `;
+            btn.addEventListener('click', () => {
+                stopTimelapse();
+                goToStep(idx);
+            });
+            timelineScroll.appendChild(btn);
+        });
+
+        let currentStep = 0;
+        let isPlaying = false;
+        let playTimer = null;
+
+        function goToStep(idx) {
+            currentStep = Math.max(0, Math.min(LIFE_TIMELINE.length - 1, idx));
+            const curr = LIFE_TIMELINE[currentStep];
+
+            // Build cumulative points and red dashed arcs up to currentStep
+            const visiblePoints = LIFE_TIMELINE.slice(0, currentStep + 1).map((p, i) => ({
+                ...p,
+                idx: i,
+                isCurrent: i === currentStep
+            }));
+
+            const visibleArcs = [];
+            for (let i = 0; i < currentStep; i++) {
+                const from = LIFE_TIMELINE[i];
+                const to = LIFE_TIMELINE[i + 1];
+                visibleArcs.push({
+                    startLat: from.lat,
+                    startLng: from.lng,
+                    endLat: to.lat,
+                    endLng: to.lng
+                });
+            }
+
+            world.pointsData(visiblePoints);
+            world.arcsData(visibleArcs);
+            world.pointOfView({ lat: curr.lat, lng: curr.lng, altitude: 1.75 }, 1100);
+
+            // Update badges & story card
+            document.getElementById('badgeDate').textContent = curr.date;
+            document.getElementById('badgeCity').textContent = curr.city;
+            document.getElementById('storyDate').textContent = curr.date;
+            document.getElementById('storyLocation').textContent = curr.city;
+            document.getElementById('storyRole').textContent = curr.role;
+            document.getElementById('storyDesc').textContent = curr.description;
+            document.getElementById('stepCounter').textContent = `${currentStep + 1} / ${LIFE_TIMELINE.length}`;
+
+            const img = document.getElementById('storyPhoto');
+            img.onerror = () => { img.onerror = null; img.src = makePlaceholder(curr.city, curr.date); };
+            img.src = curr.photo || '';
+            img.alt = curr.city;
+
+            // Sync slider & scrollable timeline strip
+            slider.value = currentStep;
+            const nodes = timelineScroll.querySelectorAll('.time-node');
+            nodes.forEach((node, i) => {
+                node.classList.toggle('active', i === currentStep);
+                node.classList.toggle('visited', i < currentStep);
+            });
+            if (nodes[currentStep]) {
+                nodes[currentStep].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        }
+
+        function stopTimelapse() {
+            isPlaying = false;
+            clearInterval(playTimer);
+            document.getElementById('playBtn').textContent = '▶ Play Timelapse';
+        }
+
+        function startTimelapse() {
+            if (currentStep >= LIFE_TIMELINE.length - 1) goToStep(0);
+            isPlaying = true;
+            document.getElementById('playBtn').textContent = '⏸ Pause';
+            playTimer = setInterval(() => {
+                if (currentStep < LIFE_TIMELINE.length - 1) {
+                    goToStep(currentStep + 1);
+                } else {
+                    stopTimelapse();
+                }
+            }, 2800);
+        }
+
+        document.getElementById('playBtn').addEventListener('click', () => {
+            if (isPlaying) stopTimelapse();
+            else startTimelapse();
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            stopTimelapse();
+            goToStep(0);
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            stopTimelapse();
+            goToStep(currentStep - 1);
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            stopTimelapse();
+            goToStep(currentStep + 1);
+        });
+
+        slider.addEventListener('input', (e) => {
+            stopTimelapse();
+            goToStep(parseInt(e.target.value, 10));
+        });
+
+        // Start at birth
+        goToStep(0);
+    </script>
+</body>
+</html>
