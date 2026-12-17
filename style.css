@@ -684,7 +684,8 @@ html, body {
     min-height: 0;
     max-height: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-auto-rows: 160px;
     align-content: start;
     gap: 1.25rem;
     padding: 1rem 1.5rem 1.75rem;
@@ -696,9 +697,8 @@ html, body {
 .modal.portfolio-mode .portfolio-item {
     box-sizing: border-box;
     width: 100% !important;
-    height: auto !important;
-    min-height: 165px;
-    aspect-ratio: 16 / 9;
+    height: 160px !important;
+    aspect-ratio: auto !important;
 }
 
 /* Narrow windows & Mobile */
@@ -722,14 +722,16 @@ html, body {
     }
 
     .modal.portfolio-mode .thumbnail-list {
-        grid-template-columns: 1fr;
-        gap: 0.9rem;
-        padding: 0.75rem 1rem 1.25rem;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1rem;
+        padding: 0.75rem 1rem 1.5rem;
     }
 
     .modal.portfolio-mode .portfolio-item {
-        aspect-ratio: 16 / 10;
-        min-height: 175px;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        height: 190px !important;
         border-radius: 14px;
     }
 
