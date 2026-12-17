@@ -151,33 +151,39 @@
             left: 16px;
             z-index: 5;
             display: flex;
-            gap: 1rem;
-            background: rgba(13, 14, 18, 0.78);
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            background: rgba(13, 14, 18, 0.82);
             border: 1px solid var(--card-border);
             border-radius: 999px;
-            padding: 0.35rem 0.9rem;
+            padding: 0.35rem 0.95rem;
             font-size: 0.75rem;
             color: var(--text-muted);
             pointer-events: none;
         }
 
-        .dash-swatch {
+        .line-swatch {
             display: inline-block;
             width: 18px;
-            border-top: 2px dashed var(--red-line);
+            border-top: 3px solid;
             vertical-align: middle;
-            margin-right: 0.4rem;
+            margin-right: 0.35rem;
         }
+
+        .line-lived { border-color: rgba(255, 59, 92, 0.7); }
+        .line-travel { border-color: rgba(255, 215, 0, 0.8); }
 
         .dot-swatch {
             display: inline-block;
             width: 9px;
             height: 9px;
             border-radius: 50%;
-            background: var(--gold);
             vertical-align: middle;
-            margin-right: 0.4rem;
+            margin-right: 0.35rem;
         }
+
+        .dot-lived { background: #ff3b5c; }
+        .dot-travel { background: #ffd700; }
 
         /* Story Card */
         .story-card {
@@ -197,6 +203,7 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
             margin-bottom: 0.3rem;
+            min-height: 1.1em;
         }
 
         .story-location {
@@ -333,6 +340,7 @@
             font-size: 0.72rem;
             color: var(--gold);
             margin-bottom: 0.2rem;
+            min-height: 1em;
         }
 
         .node-city {
@@ -360,6 +368,7 @@
         @media (max-width: 560px) {
             .page-wrap { padding: 1rem; }
             #globeViz { height: 330px; }
+            .legend-badge { border-radius: 14px; gap: 0.5rem; }
         }
     </style>
 </head>
@@ -384,8 +393,10 @@
                 </div>
                 <div id="globeViz"></div>
                 <div class="legend-badge">
-                    <span><span class="dash-swatch"></span>Move / Travel Path</span>
-                    <span><span class="dot-swatch"></span>Stop</span>
+                    <span><span class="line-swatch line-lived"></span>Moved</span>
+                    <span><span class="line-swatch line-travel"></span>Travel</span>
+                    <span><span class="dot-swatch dot-lived"></span>Lived / Worked</span>
+                    <span><span class="dot-swatch dot-travel"></span>Visited</span>
                 </div>
             </div>
 
@@ -420,64 +431,240 @@
     </div>
 
     <script>
-        // =====================================================================
-        // EDIT YOUR LIFE & TRAVEL TIMELINE HERE (Chronological order)
-        // Put photos in assets/Travels/ and reference them as ../assets/Travels/file.jpg
-        // =====================================================================
         const LIFE_TIMELINE = [
             {
-                date: "1993",
-                city: "Hometown, USA",
+                date: "1980's",
+                city: "Detroit, Michigan, USA",
                 role: "Born & Raised",
-                lat: 41.8781,
-                lng: -87.6298,
-                description: "Where it all started—growing up, early curiosity for building things, and first road trips.",
-                photo: "../assets/Travels/birth.jpg"
+                lat: 42.3314,
+                lng: -83.0458,
+                description: "My start.",
+                photo: "../assets/Travels/detroit.jpg"
             },
             {
-                date: "2011 – 2016",
-                city: "Berkeley, California",
-                role: "University & Engineering",
+                date: "",
+                city: "East Lansing, Michigan, USA",
+                role: "Undergraduate Student",
+                lat: 42.7370,
+                lng: -84.4839,
+                description: "Studied civil engineering earning a B.S. degree with honors.",
+                photo: "../assets/Travels/detroit.jpg"
+            },
+            {
+                date: "",
+                city: "Volgograd, Russia",
+                role: "Exchange Student",
+                lat: 48.7080,
+                lng: 44.5133,
+                description: "Spent a month studying in Volgograd.",
+                photo: "../assets/Travels/volgograd.jpg"
+            },
+            {
+                date: "",
+                city: "Detroit, Michigan, USA",
+                role: "Engineer",
+                lat: 42.3314,
+                lng: -83.0458,
+                description: "Began career as a civil engineering consultant after graduating.",
+                photo: "../assets/Travels/detroit.jpg"
+            },
+            {
+                date: "",
+                city: "Los Angeles, California, USA",
+                role: "Engineer",
+                lat: 34.0522,
+                lng: -118.2437,
+                description: "Moved to LA after getting a job offer.",
+                photo: "../assets/Travels/LA.jpg"
+            },
+            {
+                date: "",
+                city: "Brisbane, Queensland, Australia",
+                role: "Engineer",
+                lat: -27.4698,
+                lng: 153.0251,
+                description: "Received a job offer and moved to Brisbane.",
+                photo: "../assets/Travels/brisbane.jpg"
+            },
+            {
+                date: "",
+                city: "Los Angeles, California, USA",
+                role: "Engineer",
+                lat: 34.0522,
+                lng: -118.2437,
+                description: "Returned to work in LA to be closer to family.",
+                photo: "../assets/Travels/LA2.jpg"
+            },
+            {
+                date: "",
+                city: "Antofagasta, Antofagasta, Chile",
+                role: "Engineer",
+                lat: -23.6509,
+                lng: -70.3975,
+                description: "Received a job offer and moved to the north of Chile.",
+                photo: "../assets/Travels/antofa.jpg"
+            },
+            {
+                date: "",
+                city: "Huehuetenango, Guatemala",
+                role: "Travel",
+                lat: 17.2000,
+                lng: -92.1000,
+                description: "Volunteered in rural communities in mountains.",
+                photo: "../assets/Travels/huehuetenango.jpg"
+            },
+            {
+                date: "",
+                city: "Berkeley, California, USA",
+                role: "Master's Student",
                 lat: 37.8715,
                 lng: -122.2730,
-                description: "Studied engineering, built distributed-parameter control models, and explored the Bay Area.",
+                description: "Completed a Master's of Engineering degree at UC Berkeley.",
                 photo: "../assets/Travels/berkeley.jpg"
             },
             {
-                date: "2017",
+                date: "",
+                city: "Quebec City, Quebec, Canada",
+                role: "Traveler",
+                lat: 46.8139,
+                lng: -71.2080,
+                description: "Spent a few months traveling in Canada before starting a new job.",
+                photo: "../assets/Travels/quebec_city.jpg"
+            },
+            {
+                date: "",
+                city: "San Jose, California, USA",
+                role: "Engineer",
+                lat: 37.3382,
+                lng: -121.8863,
+                description: "Moved to San Jose for a new job.",
+                photo: "../assets/Travels/san_jose.jpg"
+            },
+            {
+                date: "",
+                city: "Santa Cruz, California, USA",
+                role: "Engineer",
+                lat: 36.9741,
+                lng: -122.0308,
+                description: "Relocated to Santa Cruz.",
+                photo: "../assets/Travels/santa_cruz.jpg"
+            },
+            {
+                date: "",
+                city: "Salt Lake City, Utah, USA",
+                role: "Traveler",
+                lat: 40.7608,
+                lng: -111.8910,
+                description: "Traveled to Utah.",
+                photo: "../assets/Travels/slc.jpg"
+            },
+            {
+                date: "",
+                city: "Santa Cruz, California, USA",
+                role: "Engineer",
+                lat: 36.9741,
+                lng: -122.0308,
+                description: "Relocated to Santa Cruz.",
+                photo: "../assets/Travels/santa_cruz.jpg"
+            },
+            {
+                date: "",
+                city: "Joshua Tree, California, USA",
+                role: "Engineer",
+                lat: 34.1347,
+                lng: -116.3131,
+                description: "Spent time in Joshua Tree during the pandemic.",
+                photo: "../assets/Travels/joshua_tree.jpg"
+            },
+            {
+                date: "",
+                city: "Lake Havasu City, Arizona, USA",
+                role: "Engineer",
+                lat: 34.4839,
+                lng: -114.3225,
+                description: "Relocated to the border of California for a new work opportunity with MWD.",
+                photo: "../assets/Travels/lake_havasu.jpg"
+            },
+            {
+                date: "",
+                city: "Edmonton, Alberta, Canada",
+                role: "Traveler",
+                lat: 53.5461,
+                lng: -113.4938,
+                description: "Traveled to Alberta.",
+                photo: "../assets/Travels/edmonton.jpg"
+            },
+            {
+                date: "",
+                city: "Lake Havasu City, Arizona, USA",
+                role: "Engineer",
+                lat: 34.4839,
+                lng: -114.3225,
+                description: "Relocated to the border of California for a new work opportunity with MWD.",
+                photo: "../assets/Travels/lake_havasu.jpg"
+            },
+            {
+                date: "",
+                city: "Yamanouchi, Japan",
+                role: "Traveler",
+                lat: 36.7375,
+                lng: 138.4144,
+                description: "Traveled to Japan.",
+                photo: "../assets/Travels/yamanochi.jpg"
+            },
+            {
+                date: "",
+                city: "Lake Havasu City, Arizona, USA",
+                role: "Engineer",
+                lat: 34.4839,
+                lng: -114.3225,
+                description: "Relocated to the border of California for a new work opportunity with MWD.",
+                photo: "../assets/Travels/lake_havasu.jpg"
+            },
+            {
+                date: "",
+                city: "Puerto Varas, Los Lagos, Chile",
+                role: "Graduate Student",
+                lat: -41.3195,
+                lng: -72.9854,
+                description: "Experiencing life in Chile while studying a master's degree in Analytics.",
+                photo: "../assets/Travels/puerto_varas.jpg"
+            },
+            {
+                date: "",
                 city: "Rio de Janeiro, Brazil",
-                role: "GIS & Fieldwork",
+                role: "Traveler",
                 lat: -22.9068,
                 lng: -43.1729,
-                description: "Worked on geospatial street-network algorithms, explored coastal trails, and soaked in Brazilian culture.",
-                photo: "../assets/Travels/rio.jpg"
+                description: "Traveled to Brazil.",
+                photo: "../assets/Travels/brazil.jpg"
             },
             {
-                date: "2019 – 2023",
-                city: "Chicago, Illinois",
-                role: "Engineering & Transit Analysis",
-                lat: 41.8818,
-                lng: -87.6231,
-                description: "Lived in the Windy City, analyzed CTA bus routes, and enjoyed lakefront summers.",
-                photo: "../assets/Travels/chicago.jpg"
+                date: "",
+                city: "Puerto Varas, Los Lagos, Chile",
+                role: "Graduate Student",
+                lat: -41.3195,
+                lng: -72.9854,
+                description: "Experiencing life in Chile while studying a master's degree in Analytics.",
+                photo: "../assets/Travels/puerto_varas.jpg"
             },
             {
-                date: "2024 – 2025",
-                city: "Atlanta, Georgia",
-                role: "Georgia Tech — MS Analytics",
-                lat: 33.7756,
-                lng: -84.3963,
-                description: "Dove deep into Monte Carlo simulation, machine learning, and data visualization at Georgia Tech.",
-                photo: "../assets/Travels/atlanta.jpg"
+                date: "",
+                city: "Torres del Paine, Patagonia, Chile",
+                role: "Traveler",
+                lat: -50.9423,
+                lng: -73.4068,
+                description: "Went camping in a camper van in Torres del Paine National Park with my family.",
+                photo: "../assets/Travels/torres.jpg"
             },
             {
-                date: "2026 – Present",
-                city: "Santiago, Chile",
-                role: "Living in South America",
-                lat: -33.4489,
-                lng: -70.6693,
-                description: "Exploring the Andes, improving Spanish, and building new data science and creative web projects.",
-                photo: "../assets/Travels/santiago.jpg"
+                date: "Present",
+                city: "Puerto Varas, Los Lagos, Chile",
+                role: "Graduate Student",
+                lat: -41.3195,
+                lng: -72.9854,
+                description: "Experiencing life in Chile while studying a master's degree in Analytics.",
+                photo: "../assets/Travels/puerto_varas.jpg"
             }
         ];
 
@@ -488,7 +675,7 @@
                     <rect width="800" height="500" fill="#14161d"/>
                     <rect x="24" y="24" width="752" height="452" rx="18" fill="none" stroke="#ffd700" stroke-opacity="0.35" stroke-dasharray="8 8"/>
                     <text x="400" y="225" fill="#ffd700" font-family="sans-serif" font-size="24" font-weight="bold" text-anchor="middle">${city}</text>
-                    <text x="400" y="262" fill="#ff3b5c" font-family="sans-serif" font-size="16" text-anchor="middle">${date}</text>
+                    <text x="400" y="262" fill="#ff3b5c" font-family="sans-serif" font-size="16" text-anchor="middle">${date || ''}</text>
                     <text x="400" y="302" fill="#888" font-family="sans-serif" font-size="14" text-anchor="middle">Add photo to assets/Travels/ to display here</text>
                 </svg>`
             )}`;
@@ -501,20 +688,17 @@
             .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
             .atmosphereColor('#ffd700')
             .atmosphereAltitude(0.14)
-            // Red dashed travel arcs
-            .arcColor(() => '#ff3b5c')
-            .arcDashLength(0.42)
-            .arcDashGap(0.24)
-            .arcDashAnimateTime(1800)
+            // Red for moves, yellow for travel
+            .arcColor(d => d.isTravel ? 'rgba(255, 215, 0, 0.65)' : 'rgba(255, 59, 92, 0.55)')
             .arcStroke(0.75)
             .arcAltitudeAutoScale(0.35)
-            // Gold location dots
+            // White for current stop, yellow for travel, red for lived/worked
             .pointLat('lat')
             .pointLng('lng')
-            .pointColor(d => d.isCurrent ? '#ffffff' : '#ffd700')
+            .pointColor(d => d.isCurrent ? '#ffffff' : (d.isTravel ? '#ffd700' : '#ff3b5c'))
             .pointAltitude(d => d.isCurrent ? 0.045 : 0.018)
             .pointRadius(d => d.isCurrent ? 0.72 : 0.45)
-            .pointLabel(d => `<b>${d.city}</b><br/>${d.date} — ${d.role}`)
+            .pointLabel(d => `<b>${d.city}</b><br/>${d.date ? d.date + ' — ' : ''}${d.role}`)
             .onPointClick(d => {
                 stopTimelapse();
                 goToStep(d.idx);
@@ -532,15 +716,15 @@
         const slider = document.getElementById('timeSlider');
         const timelineScroll = document.getElementById('timelineScroll');
         slider.max = LIFE_TIMELINE.length - 1;
-        document.getElementById('startYearLbl').textContent = LIFE_TIMELINE[0].date;
-        document.getElementById('endYearLbl').textContent = LIFE_TIMELINE[LIFE_TIMELINE.length - 1].date;
+        document.getElementById('startYearLbl').textContent = LIFE_TIMELINE[0].date || 'START';
+        document.getElementById('endYearLbl').textContent = LIFE_TIMELINE[LIFE_TIMELINE.length - 1].date || 'PRESENT';
 
         LIFE_TIMELINE.forEach((item, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'time-node';
             btn.innerHTML = `
-                <div class="node-date">${item.date}</div>
+                <div class="node-date">${item.date || `Stop ${idx + 1}`}</div>
                 <div class="node-city">${item.city}</div>
                 <div class="node-tag">${item.role}</div>
             `;
@@ -554,16 +738,56 @@
         let currentStep = 0;
         let isPlaying = false;
         let playTimer = null;
+        let cameraTimer = null;
 
-        function goToStep(idx) {
+        function getArcDistance(a, b) {
+            const dLat = b.lat - a.lat;
+            let dLng = b.lng - a.lng;
+            if (dLng > 180) dLng -= 360;
+            if (dLng < -180) dLng += 360;
+            return Math.hypot(dLat, dLng);
+        }
+
+        function animateCamera(from, to, isInitial = false) {
+            clearTimeout(cameraTimer);
+            const zoomInAltitude = 0.55;
+
+            if (isInitial || !from || (from.lat === to.lat && from.lng === to.lng)) {
+                world.pointOfView({ lat: to.lat, lng: to.lng, altitude: zoomInAltitude }, 1100);
+                return;
+            }
+
+            let dLng = to.lng - from.lng;
+            if (dLng > 180) dLng -= 360;
+            if (dLng < -180) dLng += 360;
+            const midLat = (from.lat + to.lat) / 2;
+            const midLng = from.lng + dLng / 2;
+
+            const dist = getArcDistance(from, to);
+            const travelAltitude = Math.min(2.5, Math.max(0.95, dist / 45));
+
+            // Phase 1: Zoom out & pan over the travel path
+            world.pointOfView({ lat: midLat, lng: midLng, altitude: travelAltitude }, 900);
+
+            // Phase 2: Zoom in on arrival
+            cameraTimer = setTimeout(() => {
+                world.pointOfView({ lat: to.lat, lng: to.lng, altitude: zoomInAltitude }, 1100);
+            }, 900);
+        }
+
+        function goToStep(idx, isInitial = false) {
+            const prev = LIFE_TIMELINE[currentStep];
             currentStep = Math.max(0, Math.min(LIFE_TIMELINE.length - 1, idx));
             const curr = LIFE_TIMELINE[currentStep];
 
-            // Build cumulative points and red dashed arcs up to currentStep
+            const isTravelStop = p => (p.role || '').toLowerCase() === 'traveler';
+
+            // Build cumulative points and arcs up to currentStep
             const visiblePoints = LIFE_TIMELINE.slice(0, currentStep + 1).map((p, i) => ({
                 ...p,
                 idx: i,
-                isCurrent: i === currentStep
+                isCurrent: i === currentStep,
+                isTravel: isTravelStop(p)
             }));
 
             const visibleArcs = [];
@@ -574,18 +798,19 @@
                     startLat: from.lat,
                     startLng: from.lng,
                     endLat: to.lat,
-                    endLng: to.lng
+                    endLng: to.lng,
+                    isTravel: isTravelStop(from) || isTravelStop(to)
                 });
             }
 
             world.pointsData(visiblePoints);
             world.arcsData(visibleArcs);
-            world.pointOfView({ lat: curr.lat, lng: curr.lng, altitude: 1.75 }, 1100);
+            animateCamera(prev, curr, isInitial);
 
             // Update badges & story card
-            document.getElementById('badgeDate').textContent = curr.date;
+            document.getElementById('badgeDate').textContent = curr.date || curr.role;
             document.getElementById('badgeCity').textContent = curr.city;
-            document.getElementById('storyDate').textContent = curr.date;
+            document.getElementById('storyDate').textContent = curr.date || '';
             document.getElementById('storyLocation').textContent = curr.city;
             document.getElementById('storyRole').textContent = curr.role;
             document.getElementById('storyDesc').textContent = curr.description;
@@ -615,7 +840,7 @@
         }
 
         function startTimelapse() {
-            if (currentStep >= LIFE_TIMELINE.length - 1) goToStep(0);
+            if (currentStep >= LIFE_TIMELINE.length - 1) goToStep(0, true);
             isPlaying = true;
             document.getElementById('playBtn').textContent = '⏸ Pause';
             playTimer = setInterval(() => {
@@ -624,7 +849,7 @@
                 } else {
                     stopTimelapse();
                 }
-            }, 2800);
+            }, 3400);
         }
 
         document.getElementById('playBtn').addEventListener('click', () => {
@@ -634,7 +859,7 @@
 
         document.getElementById('restartBtn').addEventListener('click', () => {
             stopTimelapse();
-            goToStep(0);
+            goToStep(0, true);
         });
 
         document.getElementById('prevBtn').addEventListener('click', () => {
@@ -653,7 +878,7 @@
         });
 
         // Start at birth
-        goToStep(0);
+        goToStep(0, true);
     </script>
 </body>
 </html>
