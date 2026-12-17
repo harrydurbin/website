@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Croissant Monte Carlo Simulator | Harry's</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #111111;
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --gold: #ffd700;
+            --text-main: #f4f4f4;
+            --text-muted: #b8b8b8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(255, 255, 255, 0.06), rgba(17, 17, 17, 0.98)) var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+        }
+
+        .app-shell {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: rgba(12, 12, 12, 0.96);
+            border-right: 1px solid var(--card-border);
+            padding: 1.5rem 1.25rem 2rem;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.88rem;
+            letter-spacing: 0.06em;
+            color: var(--gold);
+            margin: 1.35rem 0 0.6rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 0.35rem;
+        }
+
+        .sidebar h2:first-of-type {
+            margin-top: 0.5rem;
+        }
+
+        .control-group {
+            margin-bottom: 0.85rem;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: #e0e0e0;
+            margin-bottom: 0.3rem;
+        }
+
+        .control-group .val-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            color: var(--gold);
+        }
+
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .control-group input[type="number"]:focus {
+            border-color: var(--gold);
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--gold);
+            cursor: pointer;
+        }
+
+        .sidebar-caption {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin: -0.25rem 0 0.75rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 1.75rem 2.25rem 3rem;
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 0.55rem 1.1rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--card-border);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .back-link:hover {
+            border-color: var(--gold);
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.25);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 2.6vw, 2.3rem);
+            margin: 0 0 0.5rem;
+            color: #ffffff;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin: 0 0 1.5rem;
+            max-width: 960px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .tab-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            padding: 0.55rem 1.2rem;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: #d3d3d3;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            border-color: rgba(255, 215, 0, 0.5);
+            color: #ffffff;
+        }
+
+        .tab-btn.active {
+            background: var(--gold);
+            color: #111111;
+            border-color: var(--gold);
+            font-weight: 700;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .section-heading {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            color: var(--gold);
+            margin: 0 0 0.4rem;
+        }
+
+        .formula-box {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.55rem 1rem;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1rem;
+            color: #f4f4f4;
+            margin: 0.35rem 0 1rem;
+        }
+
+        /* Charts */
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 0.75rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .hist-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        /* Metrics */
+        .metrics-title {
+            font-size: 0.95rem;
+            color: #e5e5e5;
+            margin: 1.25rem 0 0.75rem;
+            font-weight: 600;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            border-color: rgba(255, 215, 0, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+
+        .metric-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.35rem;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        /* Footer & Download */
+        .actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .primary-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.7rem 1.4rem;
+            border-radius: 999px;
+            border: none;
+            background: var(--gold);
+            color: #111111;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 28px rgba(255, 215, 0, 0.25);
+        }
+
+        .reference {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--card-border);
+            }
+            .hist-grid {
+                grid-template-columns: 1fr;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 560px) {
+            .main-content {
+                padding: 1.25rem;
+            }
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar Parameters -->
+        <aside class="sidebar">
+            <h2>Croissant Demand</h2>
+            <p class="sidebar-caption">Assumed Normal Distribution (Seed = 123)</p>
+
+            <div class="control-group">
+                <label for="mu">Mean Weekly Demand (μ)</label>
+                <input id="mu" type="number" min="0" step="1" value="50">
+            </div>
+            <div class="control-group">
+                <label for="sigma">Weekly Demand Std Dev (σ)</label>
+                <input id="sigma" type="number" min="0.1" step="0.5" value="4">
+            </div>
+
+            <h2>Price &amp; Cost</h2>
+            <div class="control-group">
+                <label for="price">Selling Price, p [$]</label>
+                <input id="price" type="number" min="0.01" step="0.25" value="6.00">
+            </div>
+            <div class="control-group">
+                <label for="cost">Purchase/Production Cost, c [$]</label>
+                <input id="cost" type="number" min="0" step="0.25" value="3.00">
+            </div>
+            <div class="control-group">
+                <label for="salvage">Salvage Value, s [$]</label>
+                <input id="salvage" type="number" min="0" step="0.25" value="0.50">
+            </div>
+
+            <h2>Clearance Extension</h2>
+            <div class="control-group">
+                <label for="fullDays">
+                    <span>Full-Price Days (max 7)</span>
+                    <span class="val-badge" id="fullDaysVal">5</span>
+                </label>
+                <input id="fullDays" type="range" min="1" max="7" step="1" value="5">
+            </div>
+            <p class="sidebar-caption" id="clearanceCaption">Clearance window: 2 day(s) out of 7.</p>
+
+            <div class="control-group">
+                <label for="clearancePct">
+                    <span>Clearance Price (% of full)</span>
+                    <span class="val-badge" id="clearancePctVal">50%</span>
+                </label>
+                <input id="clearancePct" type="range" min="0" max="100" step="5" value="50">
+            </div>
+
+            <h2>Simulation Settings</h2>
+            <div class="control-group">
+                <label for="qView">Order Quantity to Inspect (Q)</label>
+                <input id="qView" type="number" min="0" max="500" step="1" value="50">
+            </div>
+            <div class="control-group">
+                <label for="nSim">Simulation Replications (n)</label>
+                <input id="nSim" type="number" min="100" max="100000" step="500" value="5000">
+            </div>
+            <div class="control-group">
+                <label for="qMax">Max Order Quantity (Sweep)</label>
+                <input id="qMax" type="number" min="10" max="1000" step="10" value="100">
+            </div>
+        </aside>
+
+        <!-- Main Dashboard -->
+        <main class="main-content">
+            <a href="../index.html" class="back-link">← Back to Harry's</a>
+
+            <h1>Monte Carlo Simulation: Cafe Croissant Inventory</h1>
+            <p class="subtitle">
+                Interactive simulation of the classic newsvendor problem under stochastic demand, plus a clearance-pricing
+                extension where unsold croissants are discounted after several days. Adjust parameters on the left to
+                explore optimal order quantities and risk trade-offs.
+            </p>
+
+            <div class="tabs" role="tablist">
+                <button class="tab-btn active" data-tab="demand" role="tab">Demand Distribution</button>
+                <button class="tab-btn" data-tab="classic" role="tab">Classic Problem Model</button>
+                <button class="tab-btn" data-tab="extension" role="tab">Price Change Extension</button>
+            </div>
+
+            <!-- Tab 1: Demand -->
+            <section id="tab-demand" class="tab-panel active">
+                <h3 class="section-heading">Simulated Weekly Demand &amp; Decomposition</h3>
+                <p class="subtitle" id="demandDesc">
+                    Overall weekly demand is assumed Normal(μ, σ). For the cafe-croissant extension, demand is pro-rated
+                    assuming equal daily demand. The full-price window covers 5 of 7 days.
+                </p>
+                <div class="hist-grid">
+                    <div class="chart-card"><div id="hist-overall"></div></div>
+                    <div class="chart-card"><div id="hist-full"></div></div>
+                    <div class="chart-card" id="hist-clear-wrap"><div id="hist-clear"></div></div>
+                </div>
+            </section>
+
+            <!-- Tab 2: Classic -->
+            <section id="tab-classic" class="tab-panel">
+                <h3 class="section-heading">Classic Problem Model</h3>
+                <div class="formula-box">
+                    π(Q, d) = p · min(Q, d) + s · max(Q − d, 0) − c · Q
+                </div>
+                <div class="chart-card"><div id="chart-classic"></div></div>
+                <div class="metrics-title" id="classicMetricsTitle">Metrics at Q = 50:</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Expected Profit</div>
+                        <div class="metric-value" id="c-exp">$0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Profit Std Dev</div>
+                        <div class="metric-value" id="c-std">$0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Stockout Probability</div>
+                        <div class="metric-value" id="c-stock">0.0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Loss Probability</div>
+                        <div class="metric-value" id="c-loss">0.0%</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3: Extension -->
+            <section id="tab-extension" class="tab-panel">
+                <h3 class="section-heading">Cafe-Croissant Extension (Clearance Pricing)</h3>
+                <div class="formula-box">
+                    E[π] = p · min(Q, d<sub>1</sub>) + r · p · min(max(Q − d<sub>1</sub>, 0), d<sub>2</sub>) − c · Q + s · max(Q − d<sub>1</sub> − d<sub>2</sub>, 0)
+                </div>
+                <div class="chart-card"><div id="chart-extension"></div></div>
+                <div class="metrics-title" id="extMetricsTitle">Metrics at Q = 50:</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Expected Profit</div>
+                        <div class="metric-value" id="e-exp">$0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Profit Std Dev</div>
+                        <div class="metric-value" id="e-std">$0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Stockout Probability</div>
+                        <div class="metric-value" id="e-stock">0.0%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Loss Probability</div>
+                        <div class="metric-value" id="e-loss">0.0%</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions-bar">
+                <button id="downloadCsv" class="primary-btn">Download Results (CSV)</button>
+                <div class="reference">
+                    References: Durbin, H. "Monte Carlo Simulation for a Cafe to Decide How Many Croissants to Sell", Georgia Institute of Technology
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Seeded PRNG (Mulberry32) + Box-Muller for reproducible Normal(mu, sigma)
+        function mulberry32(seed) {
+            return function () {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function generateNormalSamples(mu, sigma, n, seed = 123) {
+            const rand = mulberry32(seed);
+            const arr = new Float64Array(n);
+            for (let i = 0; i < n; i += 2) {
+                let u1 = rand();
+                while (u1 <= 1e-12) u1 = rand();
+                const u2 = rand();
+                const mag = sigma * Math.sqrt(-2.0 * Math.log(u1));
+                const z0 = mag * Math.cos(2.0 * Math.PI * u2) + mu;
+                const z1 = mag * Math.sin(2.0 * Math.PI * u2) + mu;
+                arr[i] = z0;
+                if (i + 1 < n) arr[i + 1] = z1;
+            }
+            return arr;
+        }
+
+        function meanAndStd(arr) {
+            const n = arr.length;
+            let sum = 0;
+            for (let i = 0; i < n; i++) sum += arr[i];
+            const mean = sum / n;
+            let sq = 0;
+            for (let i = 0; i < n; i++) {
+                const d = arr[i] - mean;
+                sq += d * d;
+            }
+            return { mean, std: Math.sqrt(sq / n) };
+        }
+
+        const els = {
+            mu: document.getElementById('mu'),
+            sigma: document.getElementById('sigma'),
+            price: document.getElementById('price'),
+            cost: document.getElementById('cost'),
+            salvage: document.getElementById('salvage'),
+            fullDays: document.getElementById('fullDays'),
+            fullDaysVal: document.getElementById('fullDaysVal'),
+            clearanceCaption: document.getElementById('clearanceCaption'),
+            clearancePct: document.getElementById('clearancePct'),
+            clearancePctVal: document.getElementById('clearancePctVal'),
+            qView: document.getElementById('qView'),
+            nSim: document.getElementById('nSim'),
+            qMax: document.getElementById('qMax'),
+            demandDesc: document.getElementById('demandDesc'),
+            histClearWrap: document.getElementById('hist-clear-wrap'),
+            classicMetricsTitle: document.getElementById('classicMetricsTitle'),
+            extMetricsTitle: document.getElementById('extMetricsTitle'),
+            downloadCsv: document.getElementById('downloadCsv'),
+        };
+
+        let latestCsvRows = [];
+
+        const plotConfig = { responsive: true, displayModeBar: false };
+        const gridColor = 'rgba(255, 255, 255, 0.1)';
+        const baseFont = { family: 'Segoe UI, sans-serif', color: '#f4f4f4' };
+
+        function renderHistogram(divId, data, title, xLabel) {
+            const stats = meanAndStd(data);
+            const trace = {
+                x: Array.from(data),
+                type: 'histogram',
+                nbinsx: 30,
+                marker: {
+                    color: 'rgba(255, 215, 0, 0.72)',
+                    line: { color: '#111111', width: 1 }
+                }
+            };
+            const layout = {
+                title: { text: title, font: { family: 'Orbitron, sans-serif', color: '#ffffff', size: 13 } },
+                xaxis: { title: xLabel, gridcolor: gridColor },
+                yaxis: { title: 'Counts', gridcolor: gridColor },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(255,255,255,0.03)',
+                font: baseFont,
+                height: 330,
+                margin: { t: 50, l: 45, r: 18, b: 45 },
+                annotations: [{
+                    x: 0.03, y: 0.95, xref: 'paper', yref: 'paper',
+                    showarrow: false, align: 'left',
+                    text: `Mean: ${stats.mean.toFixed(1)}<br>Std Dev: ${stats.std.toFixed(1)}`,
+                    bordercolor: '#ffd700', borderwidth: 1,
+                    bgcolor: 'rgba(17, 17, 17, 0.85)',
+                    font: { color: '#f4f4f4', size: 11 }
+                }]
+            };
+            Plotly.react(divId, [trace], layout, plotConfig);
+        }
+
+        function renderSweepChart(divId, Qs, exp, std, stock, loss, qStar, title) {
+            const traces = [
+                { x: Qs, y: exp, name: 'Expected Profit ($)', mode: 'lines', line: { color: '#ffd700', width: 3 }, yaxis: 'y' },
+                { x: Qs, y: std, name: 'Profit Std Dev ($)', mode: 'lines', line: { color: '#00e5ff', width: 2, dash: 'dashdot' }, yaxis: 'y' },
+                { x: Qs, y: stock.map(v => v * 100), name: 'Stockout Probability (%)', mode: 'lines', line: { color: '#b388ff', width: 2, dash: 'dot' }, yaxis: 'y2' },
+                { x: Qs, y: loss.map(v => v * 100), name: 'Loss Probability (%)', mode: 'lines', line: { color: '#ff5252', width: 2, dash: 'dash' }, yaxis: 'y2' }
+            ];
+
+            const layout = {
+                title: { text: title, font: { family: 'Orbitron, sans-serif', color: '#ffffff', size: 15 }, y: 0.97 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(255,255,255,0.03)',
+                font: baseFont,
+                height: 450,
+                margin: { t: 110, l: 55, r: 55, b: 50 },
+                hovermode: 'x unified',
+                hoverlabel: { bgcolor: '#1a1a1a', bordercolor: '#ffd700', font: { color: '#f4f4f4' } },
+                legend: { orientation: 'h', yanchor: 'bottom', y: 1.06, xanchor: 'center', x: 0.5, bgcolor: 'rgba(0,0,0,0)' },
+                xaxis: { title: 'Order Quantity (Q)', gridcolor: gridColor, zerolinecolor: gridColor },
+                yaxis: { title: 'Financial Metrics ($)', gridcolor: gridColor, zerolinecolor: gridColor },
+                yaxis2: { title: 'Probability (%)', overlaying: 'y', side: 'right', range: [0, 100], showgrid: false },
+                shapes: [{
+                    type: 'line', x0: qStar, x1: qStar, y0: 0, y1: 1, yref: 'paper',
+                    line: { color: '#ffffff', dash: 'dot', width: 1.5 }
+                }],
+                annotations: [{
+                    x: qStar, y: 1.03, yref: 'paper', showarrow: false,
+                    text: `Q* = ${qStar}`,
+                    font: { family: 'Orbitron, sans-serif', color: '#ffd700', size: 12 }
+                }]
+            };
+            Plotly.react(divId, traces, layout, plotConfig);
+        }
+
+        function runSimulation() {
+            const mu = parseFloat(els.mu.value) || 0;
+            const sigma = Math.max(0.1, parseFloat(els.sigma.value) || 0.1);
+            const p = Math.max(0.01, parseFloat(els.price.value) || 0.01);
+            const c = Math.max(0, parseFloat(els.cost.value) || 0);
+            const s = Math.max(0, parseFloat(els.salvage.value) || 0);
+            const fullDays = parseInt(els.fullDays.value, 10);
+            const clearanceDays = 7 - fullDays;
+            const r = parseInt(els.clearancePct.value, 10) / 100.0;
+            const qView = Math.max(0, parseInt(els.qView.value, 10) || 0);
+            const nSim = Math.min(100000, Math.max(100, parseInt(els.nSim.value, 10) || 5000));
+            const qMax = Math.min(1000, Math.max(10, parseInt(els.qMax.value, 10) || 100));
+
+            els.fullDaysVal.textContent = fullDays;
+            els.clearanceCaption.textContent = `Clearance window: ${clearanceDays} day(s) out of 7.`;
+            els.clearancePctVal.textContent = `${Math.round(r * 100)}%`;
+            els.demandDesc.textContent =
+                `Overall weekly demand is assumed Normal(μ, σ). For the cafe-croissant extension, demand is pro-rated assuming equal daily demand. The full-price window covers ${fullDays} of 7 days.`;
+
+            const samples = generateNormalSamples(mu, sigma, nSim, 123);
+            const fullFrac = fullDays / 7;
+            const clearFrac = clearanceDays / 7;
+            const samples1 = new Float64Array(nSim);
+            const samples2 = new Float64Array(nSim);
+            for (let i = 0; i < nSim; i++) {
+                samples1[i] = samples[i] * fullFrac;
+                samples2[i] = samples[i] * clearFrac;
+            }
+
+            // Histograms
+            renderHistogram('hist-overall', samples, 'Overall Demand', 'd_i');
+            renderHistogram('hist-full', samples1, `Days 1–${fullDays} Demand`, 'd_i,1');
+            if (fullDays < 7) {
+                els.histClearWrap.style.display = 'block';
+                renderHistogram('hist-clear', samples2, `Days ${fullDays + 1}–7 Demand`, 'd_i,2');
+            } else {
+                els.histClearWrap.style.display = 'none';
+            }
+
+            // Grid Search
+            const Qs = [];
+            const expC = [], stdC = [], stockC = [], lossC = [];
+            const expE = [], stdE = [], stockE = [], lossE = [];
+            let bestC = -Infinity, qStarC = 0;
+            let bestE = -Infinity, qStarE = 0;
+
+            latestCsvRows = [[
+                'Q',
+                'expected_profit_classic', 'profit_std_classic', 'stockout_prob_classic', 'loss_prob_classic',
+                'expected_profit_extension', 'profit_std_extension', 'stockout_prob_extension', 'loss_prob_extension'
+            ]];
+
+            for (let Q = 0; Q <= qMax; Q++) {
+                Qs.push(Q);
+                let sumC = 0, sqC = 0, stkC = 0, lssC = 0;
+                let sumE = 0, sqE = 0, stkE = 0, lssE = 0;
+
+                for (let i = 0; i < nSim; i++) {
+                    const d = samples[i];
+                    const d1 = samples1[i];
+                    const d2 = samples2[i];
+
+                    // Classic
+                    const soldC = d < Q ? d : Q;
+                    const leftC = Q > d ? Q - d : 0;
+                    const piC = p * soldC + s * leftC - c * Q;
+                    sumC += piC;
+                    sqC += piC * piC;
+                    if (d > Q) stkC++;
+                    if (piC < 0) lssC++;
+
+                    // Extension
+                    const sold1 = d1 < Q ? d1 : Q;
+                    const rem1 = Q > d1 ? Q - d1 : 0;
+                    const sold2 = d2 < rem1 ? d2 : rem1;
+                    const leftE = Q > (d1 + d2) ? Q - d1 - d2 : 0;
+                    const piE = p * sold1 + r * p * sold2 - c * Q + s * leftE;
+                    sumE += piE;
+                    sqE += piE * piE;
+                    if (d1 + d2 > Q) stkE++;
+                    if (piE < 0) lssE++;
+                }
+
+                const mC = sumC / nSim;
+                const sC = Math.sqrt(Math.max(0, sqC / nSim - mC * mC));
+                const pStkC = stkC / nSim;
+                const pLssC = lssC / nSim;
+
+                const mE = sumE / nSim;
+                const sE = Math.sqrt(Math.max(0, sqE / nSim - mE * mE));
+                const pStkE = stkE / nSim;
+                const pLssE = lssE / nSim;
+
+                expC.push(mC); stdC.push(sC); stockC.push(pStkC); lossC.push(pLssC);
+                expE.push(mE); stdE.push(sE); stockE.push(pStkE); lossE.push(pLssE);
+
+                if (mC > bestC) { bestC = mC; qStarC = Q; }
+                if (mE > bestE) { bestE = mE; qStarE = Q; }
+
+                latestCsvRows.push([
+                    Q,
+                    mC.toFixed(4), sC.toFixed(4), pStkC.toFixed(4), pLssC.toFixed(4),
+                    mE.toFixed(4), sE.toFixed(4), pStkE.toFixed(4), pLssE.toFixed(4)
+                ]);
+            }
+
+            renderSweepChart('chart-classic', Qs, expC, stdC, stockC, lossC, qStarC, 'Model Results vs Q (Classic Problem)');
+            renderSweepChart('chart-extension', Qs, expE, stdE, stockE, lossE, qStarE, 'Model Results vs Q (Clearance Pricing Extension)');
+
+            // Single-point metrics at Q_view
+            let sumVC = 0, sqVC = 0, stkVC = 0, lssVC = 0;
+            let sumVE = 0, sqVE = 0, stkVE = 0, lssVE = 0;
+            for (let i = 0; i < nSim; i++) {
+                const d = samples[i], d1 = samples1[i], d2 = samples2[i];
+
+                const piC = p * Math.min(qView, d) + s * Math.max(qView - d, 0) - c * qView;
+                sumVC += piC; sqVC += piC * piC;
+                if (d > qView) stkVC++;
+                if (piC < 0) lssVC++;
+
+                const rem1 = Math.max(qView - d1, 0);
+                const piE = p * Math.min(qView, d1) + r * p * Math.min(rem1, d2) - c * qView + s * Math.max(qView - d1 - d2, 0);
+                sumVE += piE; sqVE += piE * piE;
+                if (d1 + d2 > qView) stkVE++;
+                if (piE < 0) lssVE++;
+            }
+
+            const mVC = sumVC / nSim, sVC = Math.sqrt(Math.max(0, sqVC / nSim - mVC * mVC));
+            const mVE = sumVE / nSim, sVE = Math.sqrt(Math.max(0, sqVE / nSim - mVE * mVE));
+
+            els.classicMetricsTitle.textContent = `Metrics at Q = ${qView}:`;
+            els.extMetricsTitle.textContent = `Metrics at Q = ${qView}:`;
+
+            document.getElementById('c-exp').textContent = `$${mVC.toFixed(2)}`;
+            document.getElementById('c-std').textContent = `$${sVC.toFixed(2)}`;
+            document.getElementById('c-stock').textContent = `${((stkVC / nSim) * 100).toFixed(1)}%`;
+            document.getElementById('c-loss').textContent = `${((lssVC / nSim) * 100).toFixed(1)}%`;
+
+            document.getElementById('e-exp').textContent = `$${mVE.toFixed(2)}`;
+            document.getElementById('e-std').textContent = `$${sVE.toFixed(2)}`;
+            document.getElementById('e-stock').textContent = `${((stkVE / nSim) * 100).toFixed(1)}%`;
+            document.getElementById('e-loss').textContent = `${((lssVE / nSim) * 100).toFixed(1)}%`;
+        }
+
+        // Tab Switching (with Plotly resize so hidden tabs render full width)
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                const panel = document.getElementById(`tab-${btn.dataset.tab}`);
+                panel.classList.add('active');
+                panel.querySelectorAll('.js-plotly-plot').forEach(plot => Plotly.Plots.resize(plot));
+            });
+        });
+
+        // Input Listeners
+        let debounceTimer;
+        ['mu', 'sigma', 'price', 'cost', 'salvage', 'fullDays', 'clearancePct', 'qView', 'nSim', 'qMax'].forEach(id => {
+            els[id].addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(runSimulation, 80);
+            });
+        });
+
+        // CSV Export
+        els.downloadCsv.addEventListener('click', () => {
+            const csv = latestCsvRows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'simulation_results.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Initial run
+        runSimulation();
+    </script>
+</body>
+</html>

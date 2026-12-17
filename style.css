@@ -660,3 +660,67 @@ html, body {
 .skills-list li {
     margin-bottom: 8px;
 }
+
+/* Mobile fixes for Portfolio Modal */
+@media (max-width: 768px) {
+    .modal.portfolio-mode .modal-content {
+        width: 94vw;
+        max-height: 88vh;
+        border-radius: 18px;
+        gap: 0.5rem;
+    }
+
+    .modal.portfolio-mode .modal-header {
+        padding: 1rem 1rem 0.25rem;
+    }
+
+    .modal.portfolio-mode .modal-header h2 {
+        font-size: 1.35rem;
+    }
+
+    .modal.portfolio-mode .modal-header p {
+        font-size: 0.85rem;
+    }
+
+    .modal.portfolio-mode .thumbnail-list {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        padding: 0.75rem 1rem 1.25rem;
+        max-height: 68vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .portfolio-item {
+        aspect-ratio: 16 / 10;
+        border-radius: 14px;
+    }
+
+    /* Disable hover zoom on touchscreens */
+    .portfolio-item:hover {
+        transform: none;
+    }
+
+    /* Always show descriptions on mobile since there is no hover */
+    .portfolio-item .project-overlay {
+        padding: 12px;
+        background: linear-gradient(
+            to top,
+            rgba(0, 0, 0, 0.92) 0%,
+            rgba(0, 0, 0, 0.65) 55%,
+            rgba(0, 0, 0, 0.2) 100%
+        );
+    }
+
+    .portfolio-item .project-title {
+        font-size: 0.95rem;
+    }
+
+    .portfolio-item .project-desc {
+        max-height: 120px;
+        opacity: 1;
+        margin-top: 4px;
+        font-size: 0.82rem;
+    }
+}
