@@ -203,7 +203,7 @@
 <body>
     <div class="container">
         <div class="top-bar">
-            <a href="../index.html" class="back-link"></a>
+            <a href="../index.html" class="back-link">← Back to Harry's</a>
             <!-- <a href="#" class="back-link">← Back to Harry's</a> -->
             <div class="account-bar">
                 <span id="modeBadge" class="mode-badge">Guest Preview</span>
@@ -338,7 +338,7 @@
         const SUPABASE_URL = 'https://ainzjatjcexktlwijoqo.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Paf8W6e89c2utIoAdKyZhQ_jN9xrCVR';
 
-        const isCloudConfigured = SUPABASE_ANON_KEY !== 'sb_publishable_Paf8W6e89c2utIoAdKyZhQ_jN9xrCVR';
+        const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
         const sb = isCloudConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
         const STORAGE_KEY = 'rcg_predictions_v2';
