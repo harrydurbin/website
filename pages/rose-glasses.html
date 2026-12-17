@@ -390,6 +390,11 @@
                     user_id: currentUser.id, event_text: item.text, sentiment: item.sentiment,
                     probability: item.prob, event_date: item.date, outcome: 'pending'
                 }).select().single();
+                if (error) {
+                    alert('Save failed: ' + error.message);
+                    console.error(error);
+                    return;
+}
                 if (!error && data) {
                     predictions.push({
                         id: data.id, text: data.event_text, sentiment: data.sentiment,
