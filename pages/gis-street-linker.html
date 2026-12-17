@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIS Street-Linking Algorithm | Harry's</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --bg-dark: #111111;
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --gold: #ffd700;
+            --text-main: #f4f4f4;
+            --text-muted: #b8b8b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, rgba(255, 255, 255, 0.06), rgba(17, 17, 17, 0.98)) var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.55;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 1.75rem 2rem 3.5rem;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .back-link, .repo-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 0.55rem 1.15rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--card-border);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .repo-link {
+            background: var(--gold);
+            color: #111111;
+            border-color: var(--gold);
+        }
+
+        .back-link:hover, .repo-link:hover {
+            border-color: var(--gold);
+            box-shadow: 0 0 16px rgba(255, 215, 0, 0.28);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 2.6vw, 2.3rem);
+            margin: 0 0 0.45rem;
+            color: #ffffff;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin: 0 0 1.5rem;
+            max-width: 960px;
+        }
+
+        /* Controls */
+        .controls-panel {
+            background: rgba(12, 12, 12, 0.88);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            color: #e4e4e4;
+            margin-bottom: 0.35rem;
+        }
+
+        .val-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            color: var(--gold);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--gold);
+            cursor: pointer;
+        }
+
+        .helper-text {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        .reset-btn {
+            padding: 0.65rem 1.25rem;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.07);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: border-color 0.2s ease;
+        }
+
+        .reset-btn:hover { border-color: var(--gold); }
+
+        /* KPI Row */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 0.95rem 1.15rem;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            border-color: rgba(255, 215, 0, 0.55);
+            transform: translateY(-2px);
+        }
+
+        .kpi-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.35rem;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        /* Map Card */
+        .map-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 0.85rem;
+            margin-bottom: 1.75rem;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+        }
+
+        .map-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.25rem 0.5rem 0.75rem;
+        }
+
+        .map-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: var(--gold);
+            margin: 0;
+        }
+
+        .legend-inline {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.35rem;
+            vertical-align: middle;
+        }
+
+        #map {
+            width: 100%;
+            height: 480px;
+            border-radius: 14px;
+            z-index: 1;
+        }
+
+        /* Pipeline & Improvements Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.35rem 1.5rem;
+        }
+
+        .info-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            color: var(--gold);
+            margin: 0 0 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .step-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 0.85rem;
+        }
+
+        .step-list li {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--gold);
+            border-radius: 8px;
+            padding: 0.7rem 0.95rem;
+            font-size: 0.88rem;
+        }
+
+        .step-list strong {
+            color: #ffffff;
+            display: block;
+            margin-bottom: 0.15rem;
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .tech-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            color: var(--gold);
+        }
+
+        .leaflet-tooltip {
+            background: rgba(15, 15, 15, 0.94) !important;
+            color: #f4f4f4 !important;
+            border: 1px solid #ffd700 !important;
+            border-radius: 10px !important;
+            font-family: 'Segoe UI', sans-serif !important;
+            font-size: 0.82rem !important;
+            padding: 0.45rem 0.65rem !important;
+        }
+
+        @media (max-width: 960px) {
+            .controls-panel, .info-grid { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 560px) {
+            .container { padding: 1.1rem; }
+            .kpi-grid { grid-template-columns: 1fr; }
+            #map { height: 380px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a href="../index.html" class="back-link">← Back to Harry's</a>
+            <a href="https://github.com/harrydurbin/GIS-street-link-algorithm" target="_blank" rel="noopener noreferrer" class="repo-link">View on GitHub ↗</a>
+        </div>
+
+        <h1>GIS Street-Linking Algorithm</h1>
+        <p class="subtitle">
+            Geospatial network conflation pipeline that reconstructs fragmented road centerlines into continuous,
+            uniquely identified street chains (<code>road_id</code>) using spatial KD-Trees, fuzzy string matching, and
+            connected-component graph traversal—developed and validated on municipal GIS data in Rio de Janeiro, Brazil.
+        </p>
+
+        <!-- Interactive Parameters -->
+        <div class="controls-panel">
+            <div class="control-group">
+                <label for="gapSlider">
+                    <span>Max Gap Tolerance [m]</span>
+                    <span class="val-badge" id="gapVal">30 m</span>
+                </label>
+                <input id="gapSlider" type="range" min="0" max="60" step="2" value="30">
+                <div class="helper-text">Maximum endpoint-to-endpoint separation allowed to bridge topological gaps.</div>
+            </div>
+
+            <div class="control-group">
+                <label for="nameSlider">
+                    <span>Fuzzy Name Similarity Threshold [%]</span>
+                    <span class="val-badge" id="nameVal">90%</span>
+                </label>
+                <input id="nameSlider" type="range" min="50" max="100" step="1" value="90">
+                <div class="helper-text">Minimum Levenshtein similarity required so typos merge without linking cross-streets.</div>
+            </div>
+
+            <button id="resetDefaults" class="reset-btn">Reset Defaults</button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Road Segments</div>
+                <div class="kpi-value" id="k-total">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Multi-Segment Chains</div>
+                <div class="kpi-value" id="k-chains">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Isolated Segments</div>
+                <div class="kpi-value" id="k-isolated">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Longest Linked Chain</div>
+                <div class="kpi-value" id="k-longest">--</div>
+            </div>
+        </div>
+
+        <!-- Interactive Satellite Map -->
+        <div class="map-card">
+            <div class="map-header">
+                <h2>Interactive Conflation Sandbox — Rio de Janeiro</h2>
+                <div class="legend-inline">
+                    <span><span class="dot" style="background:#ffd700;"></span>Color-Coded Linked Chains</span>
+                    <span><span class="dot" style="background:#b0b8c1;"></span>Isolated Segment</span>
+                </div>
+            </div>
+            <div id="map"></div>
+        </div>
+
+        <!-- Technical Breakdown -->
+        <div class="info-grid">
+            <div class="info-card">
+                <h3>4-Stage Conflation Pipeline</h3>
+                <ul class="step-list">
+                    <li>
+                        <strong>1. Metric CRS Projection (EPSG:31983)</strong>
+                        Reprojects raw geographic coordinates into SIRGAS 2000 / UTM Zone 23S for accurate Euclidean meter distances.
+                    </li>
+                    <li>
+                        <strong>2. Endpoint Spatial Indexing (cKDTree)</strong>
+                        Extracts exact start/end vertices from every <code>LineString</code> and queries candidate pairs within the gap tolerance in O(N log N) time.
+                    </li>
+                    <li>
+                        <strong>3. Fuzzy Attribute Filtering (RapidFuzz)</strong>
+                        Scores candidate pairs via normalized Levenshtein similarity (<code>WRatio</code>) to bridge typos (e.g., <em>"Rua das Flores"</em> vs. <em>"Rua das Flore"</em>) while blocking cross-streets.
+                    </li>
+                    <li>
+                        <strong>4. Connected-Component Traversal (NetworkX)</strong>
+                        Models valid links as undirected graph edges and assigns a unified <code>road_id</code> across multi-hop street chains.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="info-card">
+                <h3>v1 Prototype → v2 Engineering Upgrades</h3>
+                <ul class="step-list">
+                    <li>
+                        <strong>Exact Vertices vs. Bounding Boxes</strong>
+                        Replaced bounding-box corner approximations with exact <code>LineString</code> endpoints to handle curved and diagonal roads accurately.
+                    </li>
+                    <li>
+                        <strong>In-Memory Spatial Index vs. Dense CSVs</strong>
+                        Eliminated O(N²) pairwise distance/name CSV matrices in favor of <code>scipy.spatial.cKDTree</code>, removing disk I/O bottlenecks.
+                    </li>
+                    <li>
+                        <strong>Graph Components vs. Manual Loops</strong>
+                        Replaced nested array-chaining loops with <code>networkx.connected_components</code> for clean transitive merging.
+                    </li>
+                </ul>
+                <div class="tech-tags">
+                    <span class="tech-tag">Python</span>
+                    <span class="tech-tag">GeoPandas</span>
+                    <span class="tech-tag">SciPy cKDTree</span>
+                    <span class="tech-tag">RapidFuzz</span>
+                    <span class="tech-tag">NetworkX</span>
+                    <span class="tech-tag">Folium / Leaflet</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+        let SEGMENTS = [];
+
+        // Haversine distance in meters
+        function distMeters(p1, p2) {
+            const R = 6371000;
+            const toRad = d => d * Math.PI / 180;
+            const dLat = toRad(p2[0] - p1[0]);
+            const dLon = toRad(p2[1] - p1[1]);
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(toRad(p1[0])) * Math.cos(toRad(p2[0])) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        // Normalized Levenshtein similarity [0..100]
+        function nameSimilarity(a, b) {
+            if (a === b) return 100;
+            const s1 = a.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const s2 = b.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            if (s1 === s2) return 100;
+            const m = s1.length, n = s2.length;
+            if (!m || !n) return 0;
+            const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+                }
+            }
+            return (1 - dp[m][n] / Math.max(m, n)) * 100;
+        }
+
+        // Deterministic bright hex color per chain ID (matching visualize.py)
+        function idToHexColor(id) {
+            const hue = (id * 137.508) % 360;
+            return `hsl(${hue}, 88%, 62%)`;
+        }
+
+        // Initialize Leaflet map with Esri World Imagery
+        const map = L.map('map').setView([-22.9696, -43.1852], 15);
+        const satellite = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            { attribution: 'Esri World Imagery', maxZoom: 19 }
+        ).addTo(map);
+        const streets = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            { attribution: 'Esri World Street Map', maxZoom: 19 }
+        );
+        L.control.layers({ "Satellite Aerial": satellite, "Street Map": streets }).addTo(map);
+
+        // Use Canvas renderer so hundreds/thousands of roads stay smooth
+        const canvasRenderer = L.canvas({ padding: 0.5 });
+        const roadLayer = L.layerGroup().addTo(map);
+
+        function runConflation() {
+            if (!SEGMENTS.length) return;
+
+            const gapTol = parseFloat(document.getElementById('gapSlider').value);
+            const nameTol = parseFloat(document.getElementById('nameSlider').value);
+            document.getElementById('gapVal').textContent = `${gapTol} m`;
+            document.getElementById('nameVal').textContent = `${nameTol}%`;
+
+            const n = SEGMENTS.length;
+            const adj = Array.from({ length: n }, () => []);
+            const degMargin = (gapTol / 111000) * 1.25; // Fast lat/lon pre-filter
+
+            for (let i = 0; i < n; i++) {
+                const epI = SEGMENTS[i].endpoints;
+                for (let j = i + 1; j < n; j++) {
+                    const epJ = SEGMENTS[j].endpoints;
+
+                    // Quick bounding reject before exact Haversine + fuzzy match
+                    let near = false;
+                    for (let a = 0; a < 2 && !near; a++) {
+                        for (let b = 0; b < 2; b++) {
+                            if (Math.abs(epI[a][0] - epJ[b][0]) <= degMargin &&
+                                Math.abs(epI[a][1] - epJ[b][1]) <= degMargin) {
+                                if (distMeters(epI[a], epJ[b]) <= gapTol) {
+                                    near = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (near && nameSimilarity(SEGMENTS[i].name, SEGMENTS[j].name) >= nameTol) {
+                        adj[i].push(j);
+                        adj[j].push(i);
+                    }
+                }
+            }
+
+            // Connected components (BFS)
+            const visited = new Uint8Array(n);
+            const roadIds = new Int32Array(n);
+            const compSizes = {};
+            let chainId = 0;
+
+            for (let i = 0; i < n; i++) {
+                if (!visited[i]) {
+                    chainId++;
+                    const queue = [i];
+                    visited[i] = 1;
+                    let size = 0;
+                    while (queue.length) {
+                        const curr = queue.shift();
+                        roadIds[curr] = chainId;
+                        size++;
+                        for (const nxt of adj[curr]) {
+                            if (!visited[nxt]) {
+                                visited[nxt] = 1;
+                                queue.push(nxt);
+                            }
+                        }
+                    }
+                    compSizes[chainId] = size;
+                }
+            }
+
+            // Render all segments
+            roadLayer.clearLayers();
+            let multiChains = 0, isolatedCount = 0, longest = 1;
+            for (const sz of Object.values(compSizes)) {
+                if (sz > 1) multiChains++;
+                else isolatedCount++;
+                if (sz > longest) longest = sz;
+            }
+
+            SEGMENTS.forEach((seg, idx) => {
+                const rid = roadIds[idx];
+                const sz = compSizes[rid];
+                const isLinked = sz > 1;
+                const color = isLinked ? idToHexColor(rid) : '#b0b8c1';
+
+                const line = L.polyline(seg.coords, {
+                    renderer: canvasRenderer,
+                    color,
+                    weight: isLinked ? 4.2 : 2.2,
+                    opacity: isLinked ? 0.92 : 0.6
+                }).addTo(roadLayer);
+
+                line.bindTooltip(
+                    `<strong>${seg.name || '(Unnamed)'}</strong><br>Assigned Chain ID: <code>road_id = ${rid}</code><br>Segments Linked: ${sz}`,
+                    { sticky: true }
+                );
+            });
+
+            document.getElementById('k-total').textContent = n.toLocaleString();
+            document.getElementById('k-chains').textContent = multiChains.toLocaleString();
+            document.getElementById('k-isolated').textContent = isolatedCount.toLocaleString();
+            document.getElementById('k-longest').textContent = `${longest} segs`;
+        }
+
+        // Load real GeoJSON roads
+        async function loadRoads() {
+            try {
+                const res = await fetch('rio_roads.geojson');
+                if (!res.ok) throw new Error('rio_roads.geojson not found');
+                const geojson = await res.json();
+
+                const bounds = L.latLngBounds();
+                SEGMENTS = [];
+
+                geojson.features.forEach((feat, idx) => {
+                    const geom = feat.geometry;
+                    if (!geom) return;
+                    const name = String(feat.properties?.name || feat.properties?.LEFTNAME || '').trim();
+
+                    // Handle both LineString and MultiLineString (GeoJSON is [lon, lat], Leaflet is [lat, lon])
+                    const lines = geom.type === 'LineString'
+                        ? [geom.coordinates]
+                        : (geom.type === 'MultiLineString' ? geom.coordinates : []);
+
+                    lines.forEach(line => {
+                        if (line.length < 2) return;
+                        const latLngs = line.map(pt => [pt[1], pt[0]]);
+                        latLngs.forEach(ll => bounds.extend(ll));
+                        SEGMENTS.push({
+                            id: idx,
+                            name,
+                            coords: latLngs,
+                            endpoints: [latLngs[0], latLngs[latLngs.length - 1]]
+                        });
+                    });
+                });
+
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+                runConflation();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('k-total').textContent = 'Missing GeoJSON';
+            }
+        }
+
+        let debounceTimer;
+        ['gapSlider', 'nameSlider'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(runConflation, 80);
+            });
+        });
+
+        document.getElementById('resetDefaults').addEventListener('click', () => {
+            document.getElementById('gapSlider').value = 30;
+            document.getElementById('nameSlider').value = 97;
+            runConflation();
+        });
+
+        loadRoads();
+    </script>
+</body>
+</html>
