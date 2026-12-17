@@ -336,9 +336,9 @@
   <script>
         // --- PASTE YOUR SUPABASE PUBLISHABLE / ANON KEY BELOW ---
         const SUPABASE_URL = 'https://ainzjatjcexktlwijoqo.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpbnpqYXRqY2V4a3Rsd2lqb3FvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTk2NjksImV4cCI6MjExMzA3NTY2OX0.HJ9a1MHkyTWY_mzkmtjBmMF9a8bqBAmO4NJoSFX7Lbg';
+        const SUPABASE_ANON_KEY = 'sb_publishable_Paf8W6e89c2utIoAdKyZhQ_jN9xrCVR';
 
-        const isCloudConfigured = SUPABASE_ANON_KEY !== 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpbnpqYXRqY2V4a3Rsd2lqb3FvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTk2NjksImV4cCI6MjExMzA3NTY2OX0.HJ9a1MHkyTWY_mzkmtjBmMF9a8bqBAmO4NJoSFX7Lbg';
+        const isCloudConfigured = SUPABASE_ANON_KEY !== 'sb_publishable_Paf8W6e89c2utIoAdKyZhQ_jN9xrCVR';
         const sb = isCloudConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
         const STORAGE_KEY = 'rcg_predictions_v2';
