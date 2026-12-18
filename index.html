@@ -200,8 +200,10 @@
     </div>
 
     <script type="module">
+
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
 
         // Same 3 values as pages/arcade.html
         const firebaseConfig = {
@@ -210,12 +212,12 @@
             projectId: "harry-arcade"
         };
 
-        let hostGameStatus = { online: false, roomId: null };
+        let hostGameStatus = { online: false };
 
         const fbApp = initializeApp(firebaseConfig);
         const fbDb = getDatabase(fbApp);
         onValue(ref(fbDb, 'hostStatus'), (snapshot) => {
-            hostGameStatus = snapshot.val() || { online: false, roomId: null };
+            hostGameStatus = snapshot.val() || { online: false };
         });
 
         let isEnglish = true;
@@ -252,8 +254,8 @@
         const gameOfflineMsg = document.getElementById('game-offline-msg');
 
         const openGame = () => {
-            if (hostGameStatus.online && hostGameStatus.roomId) {
-                window.location.href = `pages/arcade.html?room=${encodeURIComponent(hostGameStatus.roomId)}`;
+            if (hostGameStatus.online === true) {
+                window.location.href = 'pages/arcade.html';
             } else {
                 gameModal.classList.add('visible');
                 gameModal.setAttribute('aria-hidden', 'false');
