@@ -128,11 +128,48 @@
 
     .chain {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 10px 4px;
-      min-height: 92px;
+      align-content: center;
+      justify-content: center;
+      gap: 6px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 10px 6px;
+      min-height: 120px;
+      max-height: 360px;
+    }
+
+    .chain.compact-1 .tile {
+      transform: scale(0.82);
+      transform-origin: center;
+      margin: -6px -8px;
+    }
+
+    .chain.compact-2 .tile {
+      transform: scale(0.68);
+      transform-origin: center;
+      margin: -11px -14px;
+    }
+
+    .chain.compact-3 .tile {
+      transform: scale(0.56);
+      transform-origin: center;
+      margin: -15px -20px;
+    }
+
+    .chain-end-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(187, 247, 208, 0.35);
+      color: #bbf7d0;
+      align-self: center;
+      flex-shrink: 0;
     }
 
     .hand-card {
@@ -626,13 +663,34 @@
       renderFaceDownRow(opponentHandEl, oppCount);
 
       chainEl.innerHTML = "";
+      chainEl.classList.remove("compact-1", "compact-2", "compact-3");
       if (!board.chain || !board.chain.length) {
         const empty = document.createElement("span");
         empty.className = "muted";
         empty.textContent = "Table is empty — play any tile to start.";
         chainEl.appendChild(empty);
       } else {
-        board.chain.forEach((tile) => chainEl.appendChild(makeTileEl(tile)));
+        const len = board.chain.length;
+        if (len >= 18) chainEl.classList.add("compact-3");
+        else if (len >= 12) chainEl.classList.add("compact-2");
+        else if (len >= 7) chainEl.classList.add("compact-1");
+
+        const leftTag = document.createElement("span");
+        leftTag.className = "chain-end-tag";
+        leftTag.textContent = `L:${board.chain[0].a}`;
+        chainEl.appendChild(leftTag);
+
+        board.chain.forEach((tile, i) => {
+          const tileEl = makeTileEl(tile);
+          if (i === 0) tileEl.style.outline = "2px solid rgba(56, 189, 248, 0.75)";
+          if (i === len - 1) tileEl.style.outline = "2px solid rgba(251, 191, 36, 0.85)";
+          chainEl.appendChild(tileEl);
+        });
+
+        const rightTag = document.createElement("span");
+        rightTag.className = "chain-end-tag";
+        rightTag.textContent = `R:${board.chain[len - 1].b}`;
+        chainEl.appendChild(rightTag);
       }
 
       handEl.innerHTML = "";
