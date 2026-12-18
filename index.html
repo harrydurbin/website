@@ -36,7 +36,7 @@
                 <text class="label-text" x="405" y="175" data-en="Art" data-es="Arte">Art</text>
             </a>
 
-            <a href="pages/travels.html">
+            <a href="pages/travels.html" data-page="pages/travels.html">
                 <path class="hotspot" d="m 761.11,339.69 -3.1,6.2 -9.14,-0.98 h -8.65 l -9.95,2.45 -11.26,6.85 -8.16,9.14 -5.22,7.99 -1.14,3.43 -1.31,7.18 -0.33,10.12 1.14,6.36 2.94,9.3 6.36,9.3 6.53,5.55 9.3,5.22 -2.28,6.53 6.53,2.45 8.97,1.96 -1.31,5.55 -2.28,3.75 -11.09,1.96 -6.85,1.79 -1.79,1.31 -0.16,5.06 21.86,0.98 22.35,-0.16 12.4,-1.47 0.16,-5.06 -3.43,-1.31 -6.04,-1.47 -9.46,-1.14 -4.24,-3.1 -1.14,-2.28 -0.16,-5.55 9.63,-2.12 10.77,-3.43 5.06,-5.06 7.02,-6.69 5.71,-8.97 3.43,-7.02 1.96,-9.3 0.16,-10.44 -1.63,-8.81 -4.73,-11.09 -6.69,-9.95 -8.32,-7.34 -6.85,-4.41 z" />
                 <text class="label-text" x="750" y="480" data-en="Travels" data-es="Viajes">Travels</text>
             </a>
@@ -58,7 +58,7 @@
 
             <a href="#" data-music="record">
                 <path class="hotspot" d="m 1379.18,373.14 -124.65,0.05 -8.05,13.7 20.91,74.54 -18.5,2.41 -12.07,0.95 -1.6,4.22 -15.28,2.56 v 22.25 l 151.2,12.8 17.7,-12.71 4.02,-79.61 z" />
-                <text class="label-text" x="1300" y="420" data-en="Music" data-es="Música">Music</text>
+                <text class="label-text" x="1300" y="420" data-en="Record Player" data-es="Tocadiscos">Record Player</text>
             </a>
 
             <a href="#" data-gallery="portfolio">
@@ -73,7 +73,7 @@
 
             <a href="#" data-records="true">
                 <path class="hotspot" d="m 1150.3996,592.73084 41.5414,5.36512 25.2927,3.67894 20.6941,61.62228 -29.4315,14.2559 -58.8631,-11.19011z" />
-                <text class="label-text" x="540" y="525" data-en="" data-es=""></text>
+                <text class="label-text" x="1180" y="635" data-en="Records" data-es="Vinilos">Records</text>
             </a>
 
             <a href="#" data-game="true">
@@ -166,7 +166,7 @@
                 </div>
                 <button class="modal-close" aria-label="Close resume">×</button>
             </div>
-            <div class="resume-body" style="padding: 20px; overflow-y: auto; max-height: 60vh;">
+            <div class="resume-body">
                 <div id="resume-en"></div>
                 <div id="resume-es" style="display: none;"></div>
             </div>
@@ -176,15 +176,15 @@
     <!-- Game Offline Modal -->
     <div id="game-modal" class="modal" aria-hidden="true">
         <div class="modal-backdrop" data-close-modal></div>
-        <div class="modal-content" style="max-width: 420px; text-align: center;">
+        <div class="modal-content">
             <div class="modal-header">
                 <div>
                     <h2 id="game-modal-title">Arcade</h2>
                 </div>
                 <button class="modal-close" aria-label="Close game notice">×</button>
             </div>
-            <div style="padding: 20px;">
-                <p id="game-offline-msg">Sorry, I'm not available to play at the moment.</p>
+            <div style="padding: 20px 22px 24px;">
+                <p id="game-offline-msg">Sorry, I'm not online to play at the moment!</p>
             </div>
         </div>
     </div>
@@ -192,15 +192,37 @@
     <!-- Records Picker Modal -->
     <div id="records-modal" class="modal" aria-hidden="true">
         <div class="modal-backdrop" data-close-modal></div>
-        <div class="modal-content" style="max-width: 420px;">
+        <div class="modal-content">
             <div class="modal-header">
-                <div>
-                    <h2 id="records-modal-title">Records</h2>
-                    <p id="records-modal-subtitle">Choose a track from assets/Records/</p>
+                <div class="records-header-left">
+                    <span class="records-vinyl-lg" style="--label-color:#fbbf24;" aria-hidden="true"></span>
+                    <div>
+                        <h2 id="records-modal-title">Records</h2>
+                        <p id="records-modal-subtitle">Select a track to play on the record player</p>
+                    </div>
                 </div>
                 <button class="modal-close" aria-label="Close records picker">×</button>
             </div>
             <div id="records-list" class="records-list"></div>
+        </div>
+    </div>
+
+    <!-- Embedded Page Modal (Travels & Portfolio Pages) -->
+    <div id="page-modal" class="modal" aria-hidden="true">
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="page-modal-title">Page</h2>
+                </div>
+                <div class="page-modal-actions">
+                    <a id="page-open-new-tab" class="page-open-ext" href="#" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a>
+                    <button class="modal-close" aria-label="Close page">×</button>
+                </div>
+            </div>
+            <div class="page-iframe-wrap">
+                <iframe id="page-iframe" src="about:blank" title="Embedded page" allow="fullscreen"></iframe>
+            </div>
         </div>
     </div>
 
@@ -215,10 +237,8 @@
     </div>
 
     <script type="module">
-
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
 
         // Same 3 values as pages/arcade.html
         const firebaseConfig = {
@@ -258,12 +278,6 @@
         const notesList = document.getElementById('notes-list');
         const notesContent = document.getElementById('notes-content');
         const audio = document.getElementById('record-player');
-        try {
-            const savedTrack = localStorage.getItem(RECORD_STORAGE_KEY);
-            if (savedTrack && RECORD_TRACKS.some((t) => t.src === savedTrack)) {
-                audio.src = savedTrack;
-            }
-        } catch (_) {}
         const visualizerContainer = document.getElementById('music-visualizer');
         const resumeModal = document.getElementById('resume-modal');
         const resumeTitle = document.getElementById('resume-title');
@@ -275,62 +289,30 @@
         const gameOfflineMsg = document.getElementById('game-offline-msg');
 
         const recordsModal = document.getElementById('records-modal');
+        const pageModal = document.getElementById('page-modal');
+        const pageModalTitle = document.getElementById('page-modal-title');
+        const pageIframe = document.getElementById('page-iframe');
+        const pageOpenNewTab = document.getElementById('page-open-new-tab');
+        
         const recordsList = document.getElementById('records-list');
         const recordsModalTitle = document.getElementById('records-modal-title');
         const recordsModalSubtitle = document.getElementById('records-modal-subtitle');
 
         const RECORD_TRACKS = [
-            { title: 'After All', src: 'assets/Records/After All.opus' },
-            { title: 'I Love You', src: 'assets/Records/I Love You.opus' },
-            { title: 'Because the Night', src: 'assets/Records/Because the Night.opus' },
-            { title: 'I Give Everything I Have 2U', src: 'assets/Records/I Give Everything I Have 2U.opus' },
-            { title: 'Vapour Trail', src: 'assets/Records/Vapour Trail.opus' }
-
+            { title: 'After All', sub: "Alex G", color: '#22c55e', src: 'assets/Records/After All.opus' },
+            { title: 'Favourite', sub: "Fountaines D.C.", color: '#f8fafc', src: 'assets/Records/Favourite.opus' },
+            { title: 'Because the Night', sub: "Patti Smith", color: '#fb7185', src: 'assets/Records/Because the Night.opus' },
+            { title: 'I Give Everything I Have 2U', sub: "Avalanches", color: '#fb923c', src: 'assets/Records/I Give Everything I Have 2U.opus' },
+            { title: 'Vapour Trail', sub: "Ride", color: '#38bdf8', src: 'assets/Records/Vapour Trail.opus' }
         ];
         const RECORD_STORAGE_KEY = 'harrys_record_track_src';
 
-        const renderRecordsList = () => {
-            const currentSrc = audio.getAttribute('src') || '';
-            recordsList.innerHTML = '';
-
-            RECORD_TRACKS.forEach((track) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                const isCurrent = currentSrc === track.src;
-                btn.className = `record-track-btn${isCurrent ? ' is-active' : ''}`;
-                btn.innerHTML = `<span>${track.title}</span><span>${isCurrent ? (isEnglish ? 'Selected' : 'Seleccionada') : (isEnglish ? 'Play' : 'Reproducir')}</span>`;
-
-                btn.addEventListener('click', async () => {
-                    const wasPaused = audio.paused;
-                    audio.src = track.src;
-                    audio.load();
-                    try { localStorage.setItem(RECORD_STORAGE_KEY, track.src); } catch (_) {}
-
-                    if (!wasPaused || audio.currentTime === 0) {
-                        try {
-                            await audio.play();
-                            await startVisualizer();
-                        } catch (err) {
-                            console.error(err);
-                        }
-                    }
-                    closeAllModals();
-                });
-
-                recordsList.appendChild(btn);
-            });
-        };
-
-        const openRecords = () => {
-            recordsModalTitle.textContent = isEnglish ? 'Records' : 'Discos';
-            recordsModalSubtitle.textContent = isEnglish
-                ? 'Choose a track from assets/Records/'
-                : 'Elige una pista de assets/Records/';
-            renderRecordsList();
-            recordsModal.classList.add('visible');
-            recordsModal.setAttribute('aria-hidden', 'false');
-        };
-
+        try {
+            const savedTrack = localStorage.getItem(RECORD_STORAGE_KEY);
+            if (savedTrack && RECORD_TRACKS.some((t) => t.src === savedTrack)) {
+                audio.src = savedTrack;
+            }
+        } catch (_) {}
 
         const openGame = () => {
             if (hostGameStatus.online === true) {
@@ -429,7 +411,6 @@
                     url: 'https://github.com/harrydurbin/temperature-monitoring',
                     thumb: 'assets/Portfolio/temp.png'
                 },
-
                 {
                     title: 'Spatial Clustering of 1M Tweets',
                     description: 'Geospatial clustering and pattern analysis across one million geotagged tweets.',
@@ -441,35 +422,7 @@
                     description: 'Web app for tracking personal optimism/pessimism levels.',
                     url: 'pages/rose-glasses.html',
                     thumb: 'assets/Portfolio/rose.png'
-                },
-                
-                // {
-                //     title: 'Happiness Level Predictor',
-                //     description: 'Machine learning model predicting global happiness scores from socioeconomic factors.',
-                //     url: 'https://github.com/harrydurbin/happiness-level-predictor',
-                //     thumb: 'assets/Portfolio/happiness.png'
-                // },
-
-
-                // {
-                //     title: 'NREL SAM Python Automator',
-                //     description: 'Automated Python workflow for running renewable energy techno-economic models in NREL SAM.',
-                //     url: 'https://github.com/harrydurbin/nrel-sam-python',
-                //     thumb: 'assets/Portfolio/nrel.png'
-                // },
-
-                // {
-                //     title: 'Taxi Fare Predictor',
-                //     description: 'Predictive regression modeling for trip fares based on distance, time, and location.',
-                //     url: 'https://github.com/harrydurbin/taxi-fare-predictor',
-                //     thumb: 'assets/Portfolio/taxi.png'
-                // },
-                // {
-                //     title: 'Pokemon Battle Simulator',
-                //     description: 'Turn-based battle simulation modeling type matchups, stats, and move mechanics.',
-                //     url: '#',
-                //     thumb: 'assets/Portfolio/pokemon.png'
-                // }
+                }
             ]
         };
 
@@ -507,6 +460,12 @@
                             <div class="project-desc">${item.description || ''}</div>
                         </div>
                     `;
+                    link.addEventListener('click', (e) => {
+                        if (isLocalPage(item.url)) {
+                            e.preventDefault();
+                            openPageModal(item.url, item.title);
+                        }
+                    });
                     thumbnailList.appendChild(link);
                 } else {
                     const thumb = document.createElement('button');
@@ -655,13 +614,14 @@
         };
 
         const closeAllModals = () => {
-            [galleryModal, contactModal, notesModal, resumeModal, gameModal, recordsModal].forEach(modal => {
+            [galleryModal, contactModal, notesModal, resumeModal, gameModal, recordsModal, pageModal].forEach(modal => {
                 modal.classList.remove('visible');
                 modal.setAttribute('aria-hidden', 'true');
             });
+            pageIframe.src = 'about:blank';
         };
 
-        // Audio Visualizer
+        // Audio Visualizer (preserves MediaElementSource on #record-player)
         let audioContext, analyser, sourceNode, animationId;
         const visualizerBars = 16;
 
@@ -717,6 +677,80 @@
             animateVisualizer();
         };
 
+        // Records Picker
+        const renderRecordsList = () => {
+            const currentSrc = audio.getAttribute('src') || '';
+            const isPlaying = !audio.paused;
+            recordsList.innerHTML = '';
+
+            RECORD_TRACKS.forEach((track) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isCurrent = currentSrc === track.src;
+                btn.className = `record-track-btn${isCurrent ? ' is-active' : ''}`;
+
+                const actionHtml = isCurrent
+                    ? `${isPlaying ? `<span class="record-badge record-badge-playing">${isEnglish ? 'Now Playing' : 'Sonando'}</span>` : ''}<span class="record-badge-selected">✓ ${isEnglish ? 'Selected' : 'Seleccionada'}</span>`
+                    : `<span class="record-badge record-badge-play">▶ ${isEnglish ? 'Play' : 'Reproducir'}</span>`;
+
+                btn.innerHTML = `
+                    <span class="record-track-info">
+                        <span class="record-vinyl-sm" style="--label-color:${track.color};" aria-hidden="true"></span>
+                        <span class="record-track-text">
+                            <span class="record-track-title">${track.title}</span>
+                            <span class="record-track-sub">${track.sub}</span>
+                        </span>
+                    </span>
+                    <span class="record-track-actions">${actionHtml}</span>
+                `;
+
+                btn.addEventListener('click', async () => {
+                    audio.src = track.src;
+                    audio.load();
+                    try { localStorage.setItem(RECORD_STORAGE_KEY, track.src); } catch (_) {}
+
+                    try {
+                        await audio.play();
+                        await startVisualizer();
+                    } catch (err) {
+                        console.error(err);
+                    }
+                    renderRecordsList();
+                });
+
+                recordsList.appendChild(btn);
+            });
+        };
+
+        const openRecords = () => {
+            recordsModalTitle.textContent = isEnglish ? 'Records' : 'Discos';
+            recordsModalSubtitle.textContent = isEnglish
+                ? 'Select a track to play on the record player'
+                : 'Elige una pista para reproducir';
+            renderRecordsList();
+            recordsModal.classList.add('visible');
+            recordsModal.setAttribute('aria-hidden', 'false');
+        };
+
+        const isLocalPage = (url) =>
+            Boolean(url) && !/^https?:\/\//i.test(url) && url !== '#';
+
+        const openPageModal = (url, pageTitle) => {
+            [galleryModal, contactModal, notesModal, resumeModal, gameModal, recordsModal].forEach(modal => {
+                modal.classList.remove('visible');
+                modal.setAttribute('aria-hidden', 'true');
+            });
+            pageModalTitle.textContent = pageTitle || 'Page';
+            pageOpenNewTab.href = url;
+            pageOpenNewTab.textContent = isEnglish ? 'Open in new tab ↗' : 'Abrir en pestaña nueva ↗';
+            pageModal.classList.add('visible');
+            pageModal.setAttribute('aria-hidden', 'false');
+            pageIframe.src = 'about:blank';
+            requestAnimationFrame(() => {
+                pageIframe.src = url;
+            });
+        };
+
         // Language Toggle (Unified single listener)
         langBtn.addEventListener('click', () => {
             isEnglish = !isEnglish;
@@ -741,6 +775,14 @@
                 setGalleryText(activeGallery);
             }
 
+            if (recordsModal.classList.contains('visible')) {
+                recordsModalTitle.textContent = isEnglish ? 'Records' : 'Discos';
+                recordsModalSubtitle.textContent = isEnglish
+                    ? 'Select a track to play on the record player'
+                    : 'Elige una pista para reproducir';
+                renderRecordsList();
+            }
+
             viewLargeButton.textContent = isEnglish ? 'View larger' : 'Ver más grande';
             resumeTitle.textContent = isEnglish ? 'Resume' : 'Currículum';
         });
@@ -748,11 +790,16 @@
         // SVG Hotspot Listeners (Unified single listener)
         document.querySelectorAll('.svg-map a').forEach(link => {
             link.addEventListener('click', (e) => {
-                const { gallery, music, records,contact, notes, resume, game } = link.dataset;
+                const { gallery, music, records, contact, notes, resume, game, page } = link.dataset;
+                const href = link.getAttribute('href') || '';
 
                 if (gallery) {
                     e.preventDefault();
                     openGallery(gallery);
+                } else if (page || href.endsWith('pages/travels.html')) {
+                    e.preventDefault();
+                    const targetUrl = page || href;
+                    openPageModal(targetUrl, isEnglish ? 'Travels' : 'Viajes');
                 } else if (music) {
                     e.preventDefault();
                     if (audio.paused) {
@@ -805,3 +852,4 @@
     </script>
 </body>
 </html>
+

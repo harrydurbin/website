@@ -719,14 +719,74 @@
         document.getElementById('startYearLbl').textContent = LIFE_TIMELINE[0].date || 'START';
         document.getElementById('endYearLbl').textContent = LIFE_TIMELINE[LIFE_TIMELINE.length - 1].date || 'PRESENT';
 
-        LIFE_TIMELINE.forEach((item, idx) => {
+        // Normalize trip stops so each trip flies out AND flies back to the home base
+        // where you were living right before the trip (without duplicating consecutive
+        // home-return entries in the timeline).
+        function isTripStop(item) {
+            const role = (item.role || '').toLowerCase();
+            return role === 'travel' || role === 'traveler' || role === 'exchange student';
+        }
+
+        const DISPLAY_ENTRIES = [];
+        let lastHomeBase = null;
+
+        LIFE_TIMELINE.forEach((item, rawIdx) => {
+            if (!isTripStop(item)) {
+                const prev = DISPLAY_ENTRIES[DISPLAY_ENTRIES.length - 1];
+                const isSameAsPrev = prev && !prev.isReturnLeg && prev.city === item.city && prev.role === item.role;
+                if (!isSameAsPrev) {
+                    DISPLAY_ENTRIES.push({
+                        ...item,
+                        rawIdx,
+                        isTrip: false,
+                        isReturnLeg: false,
+                        homeBase: null
+                    });
+                }
+                lastHomeBase = item;
+            } else {
+                const homeBase = lastHomeBase || LIFE_TIMELINE[0];
+                DISPLAY_ENTRIES.push({
+                    ...item,
+                    rawIdx,
+                    isTrip: true,
+                    isReturnLeg: false,
+                    homeBase
+                });
+                if (homeBase) {
+                    DISPLAY_ENTRIES.push({
+                        date: item.date || '',
+                        city: homeBase.city,
+                        role: `Returned to ${homeBase.role}`,
+                        lat: homeBase.lat,
+                        lng: homeBase.lng,
+                        description: `Returned to ${homeBase.city} after visiting ${item.city}.`,
+                        photo: homeBase.photo,
+                        rawIdx,
+                        isTrip: true,
+                        isReturnLeg: true,
+                        tripFrom: item.city,
+                        homeBase
+                    });
+                }
+            }
+        });
+
+        // Rebuild slider & timeline nodes to match DISPLAY_ENTRIES
+        slider.max = DISPLAY_ENTRIES.length - 1;
+        document.getElementById('startYearLbl').textContent = DISPLAY_ENTRIES[0].date || 'START';
+        document.getElementById('endYearLbl').textContent = DISPLAY_ENTRIES[DISPLAY_ENTRIES.length - 1].date || 'PRESENT';
+        timelineScroll.innerHTML = '';
+
+        DISPLAY_ENTRIES.forEach((item, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'time-node';
+            const labelTag = item.isReturnLeg ? `↩ Return from ${item.tripFrom.split(',')[0]}` : item.role;
             btn.innerHTML = `
                 <div class="node-date">${item.date || `Stop ${idx + 1}`}</div>
                 <div class="node-city">${item.city}</div>
-                <div class="node-tag">${item.role}</div>
+                <div class="node-tag">${labelTag}</div>
             `;
             btn.addEventListener('click', () => {
                 stopTimelapse();
@@ -776,30 +836,28 @@
         }
 
         function goToStep(idx, isInitial = false) {
-            const prev = LIFE_TIMELINE[currentStep];
-            currentStep = Math.max(0, Math.min(LIFE_TIMELINE.length - 1, idx));
-            const curr = LIFE_TIMELINE[currentStep];
-
-            const isTravelStop = p => (p.role || '').toLowerCase() === 'traveler';
+            const prev = DISPLAY_ENTRIES[currentStep];
+            currentStep = Math.max(0, Math.min(DISPLAY_ENTRIES.length - 1, idx));
+            const curr = DISPLAY_ENTRIES[currentStep];
 
             // Build cumulative points and arcs up to currentStep
-            const visiblePoints = LIFE_TIMELINE.slice(0, currentStep + 1).map((p, i) => ({
+            const visiblePoints = DISPLAY_ENTRIES.slice(0, currentStep + 1).map((p, i) => ({
                 ...p,
                 idx: i,
                 isCurrent: i === currentStep,
-                isTravel: isTravelStop(p)
+                isTravel: p.isTrip
             }));
 
             const visibleArcs = [];
             for (let i = 0; i < currentStep; i++) {
-                const from = LIFE_TIMELINE[i];
-                const to = LIFE_TIMELINE[i + 1];
+                const from = DISPLAY_ENTRIES[i];
+                const to = DISPLAY_ENTRIES[i + 1];
                 visibleArcs.push({
                     startLat: from.lat,
                     startLng: from.lng,
                     endLat: to.lat,
                     endLng: to.lng,
-                    isTravel: isTravelStop(from) || isTravelStop(to)
+                    isTravel: from.isTrip || to.isTrip
                 });
             }
 
@@ -810,11 +868,11 @@
             // Update badges & story card
             document.getElementById('badgeDate').textContent = curr.date || curr.role;
             document.getElementById('badgeCity').textContent = curr.city;
-            document.getElementById('storyDate').textContent = curr.date || '';
+            document.getElementById('storyDate').textContent = curr.date || (curr.isReturnLeg ? 'Return Leg' : '');
             document.getElementById('storyLocation').textContent = curr.city;
             document.getElementById('storyRole').textContent = curr.role;
             document.getElementById('storyDesc').textContent = curr.description;
-            document.getElementById('stepCounter').textContent = `${currentStep + 1} / ${LIFE_TIMELINE.length}`;
+            document.getElementById('stepCounter').textContent = `${currentStep + 1} / ${DISPLAY_ENTRIES.length}`;
 
             const img = document.getElementById('storyPhoto');
             img.onerror = () => { img.onerror = null; img.src = makePlaceholder(curr.city, curr.date); };
@@ -840,11 +898,11 @@
         }
 
         function startTimelapse() {
-            if (currentStep >= LIFE_TIMELINE.length - 1) goToStep(0, true);
+            if (currentStep >= DISPLAY_ENTRIES.length - 1) goToStep(0, true);
             isPlaying = true;
             document.getElementById('playBtn').textContent = '⏸ Pause';
             playTimer = setInterval(() => {
-                if (currentStep < LIFE_TIMELINE.length - 1) {
+                if (currentStep < DISPLAY_ENTRIES.length - 1) {
                     goToStep(currentStep + 1);
                 } else {
                     stopTimelapse();

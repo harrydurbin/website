@@ -7,6 +7,7 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background-color: #1e293b;
 }
 
 .room-container {
@@ -15,6 +16,7 @@ html, body {
     height: 100vh;
     margin: 0;
     overflow: hidden;
+    background: radial-gradient(circle at center, #334155 0%, #1e293b 70%, #0f172a 100%);
 }
 
 .room-img {
@@ -39,7 +41,7 @@ html, body {
 }
 
 .svg-map a, .hotspot {
-    pointer-events: auto; /* Ensure the actual buttons are still clickable */
+    pointer-events: auto;
     cursor: pointer;
 }
 
@@ -94,48 +96,67 @@ html, body {
 .contact-form {
     display: grid;
     gap: 1rem;
-    margin-top: 1.5rem;
+    margin-top: 0.5rem;
 }
 
 .contact-form label {
     display: block;
-    font-weight: 700;
-    margin-bottom: 0.35rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    font-size: 0.9rem;
+    margin-bottom: 0.15rem;
 }
 
 .contact-form input,
 .contact-form textarea {
     width: 100%;
-    padding: 0.95rem 1rem;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    color: #fff;
-    font-size: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(30, 41, 59, 0.65);
+    color: #f8fafc;
+    font-size: 0.95rem;
+    font-family: inherit;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+    border-color: rgba(56, 189, 248, 0.65);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.contact-form textarea {
+    min-height: 120px;
+    resize: vertical;
 }
 
 .contact-form input::placeholder,
 .contact-form textarea::placeholder {
-    color: rgba(255, 255, 255, 0.55);
+    color: #94a3b8;
 }
 
 .primary-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.95rem 1.4rem;
+    padding: 0.85rem 1.4rem;
     border-radius: 999px;
-    border: none;
-    background: #ffd700;
-    color: #111;
-    font-weight: 700;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    background: rgba(2, 132, 199, 0.85);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .primary-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 10px 28px rgba(255, 215, 0, 0.2);
+    background: #0284c7;
+    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.35);
 }
 
 .contact-note {
@@ -264,6 +285,9 @@ html, body {
     }
 }
 
+/* =========================================================
+   Unified Dark-Glass Modal System (All Home Page Popups)
+   ========================================================= */
 .modal,
 .preview-popup {
     position: fixed;
@@ -271,8 +295,11 @@ html, body {
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     z-index: 10000;
+    padding: 16px;
 }
 
 .modal.visible,
@@ -284,21 +311,32 @@ html, body {
 .preview-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, .5);
+    background: rgba(0, 0, 0, 0.45);
 }
 
 .modal-content,
 .preview-content {
     position: relative;
     z-index: 2;
-    width: min(1100px, 95vw);
-    max-height: 90vh;
-    background: rgba(240, 234, 234, 1);
-    border-radius: 24px;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.1);
+    width: min(1040px, 95vw);
+    max-height: 88vh;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 20px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    color: #f8fafc;
     overflow: hidden;
-    display: grid;
-    gap: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+#contact-modal .modal-content,
+#game-modal .modal-content,
+#records-modal .modal-content {
+    max-width: 540px;
 }
 
 .modal-header,
@@ -306,86 +344,128 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.2rem 1.4rem 0;
-    color: black;
+    gap: 14px;
+    padding: 18px 22px;
+    color: #f8fafc;
+    flex-shrink: 0;
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.modal-footer {
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 14px 22px;
 }
 
 .modal-header h2 {
     margin: 0;
-    font-size: clamp(1.6rem, 2vw, 2.4rem);
-    color: #111;
+    font-size: clamp(1.3rem, 2vw, 1.75rem);
+    font-weight: 700;
+    color: #ffffff;
 }
 
 .modal-header p,
 .preview-caption {
-    margin: 0.5rem 0 0;
-    color: #111;
-    font-size: 0.95rem;
-    line-height: 1.5;
+    margin: 4px 0 0;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    line-height: 1.45;
 }
 
 .modal-close,
 .preview-close,
 .view-large-btn {
-    border: none;
-    background: rgba(255, 255, 255, 0.95);
-    color: #111;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.78);
+    color: #e2e8f0;
     border-radius: 999px;
-    width: 44px;
-    height: 44px;
-    font-size: 1.4rem;
+    width: 38px;
+    height: 38px;
+    font-size: 1.25rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-close:hover,
+.preview-close:hover,
+.view-large-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #ffffff;
 }
 
 .view-large-btn {
     width: auto;
-    padding: 0 1.25rem;
-    font-size: 1rem;
-    height: 44px;
+    padding: 0 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
 }
 
+/* Gallery & Preview inside the shared frame */
 .gallery-preview,
 .preview-content {
     width: 100%;
-    background: #111;
+    background: rgba(2, 6, 23, 0.72);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 1rem 1rem 0;
+    padding: 16px 20px;
+}
+
+.preview-content {
+    position: relative;
+    padding: 20px;
+}
+
+.preview-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
 }
 
 .gallery-preview img,
 .preview-content img {
     max-width: 100%;
-    max-height: 62vh;
+    max-height: 54vh;
     object-fit: contain;
-    border-radius: 18px;
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.4);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.preview-content img {
+    max-height: 70vh;
 }
 
 .thumbnail-list {
     display: flex;
-    gap: 1rem;
+    gap: 12px;
     overflow-x: auto;
-    padding: 1rem 1.4rem 1.2rem;
+    padding: 14px 22px 18px;
 }
 
 .thumbnail-item {
-    border: 2px solid transparent;
-    border-radius: 18px;
+    border: 2px solid rgba(148, 163, 184, 0.2);
+    border-radius: 14px;
     overflow: hidden;
-    width: 140px;
-    height: 100px;
-    background: #1a1a1a;
+    width: 136px;
+    height: 96px;
+    background: rgba(30, 41, 59, 0.6);
     cursor: pointer;
     flex: 0 0 auto;
+    padding: 0;
     transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .thumbnail-item.selected {
-    border-color: #ffd700;
+    border-color: #38bdf8;
     transform: translateY(-2px);
 }
 
@@ -396,12 +476,70 @@ html, body {
     display: block;
 }
 
-.preview-content {
-    padding: 1.4rem;
+/* Gallery preview flex sizing */
+#gallery-modal .modal-content {
+    height: min(88vh, 820px);
 }
 
-.preview-content img {
-    max-height: 70vh;
+#gallery-modal .gallery-preview {
+    flex: 1;
+    min-height: 220px;
+    overflow: hidden;
+}
+
+#gallery-modal .thumbnail-list {
+    flex-shrink: 0;
+}
+
+/* Embedded Page Viewer Modal (Travels & Local Portfolio Pages) */
+#page-modal .modal-content {
+    width: min(1280px, 96vw);
+    height: 90vh;
+    max-height: 90vh;
+}
+
+.page-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.page-open-ext {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(2, 132, 199, 0.18);
+    color: #7dd3fc;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.page-open-ext:hover {
+    background: rgba(2, 132, 199, 0.35);
+    border-color: rgba(56, 189, 248, 0.8);
+    color: #fff;
+}
+
+.page-iframe-wrap {
+    flex: 1;
+    min-height: 0;
+    background: #0b0e17;
+    position: relative;
+}
+
+#page-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b0e17;
 }
 
 @media (max-width: 768px) {
@@ -430,21 +568,40 @@ html, body {
 }
 
 /* Transform the thumbnail list into a grid */
-.modal.portfolio-mode .thumbnail-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 1.5rem;
-    padding: 2rem;
-    overflow-y: auto;
-    max-height: 70vh;
+.modal.portfolio-mode .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    gap: 0;
 }
 
-/* Style the portfolio tiles */
-.portfolio-item {
+.modal.portfolio-mode .modal-header {
+    flex-shrink: 0;
+    padding: 18px 22px;
+    gap: 1rem;
+}
+
+.modal.portfolio-mode .thumbnail-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-auto-rows: 160px;
+    align-content: start;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem 1.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal.portfolio-mode .portfolio-item {
     display: block;
+    box-sizing: border-box;
     width: 100% !important;
-    height: auto !important;
-    aspect-ratio: 16 / 9;
+    height: 160px !important;
+    aspect-ratio: auto !important;
     text-decoration: none;
     position: relative;
     overflow: hidden;
@@ -471,7 +628,6 @@ html, body {
     transform: scale(1.06);
 }
 
-/* Dark translucent overlay over the image */
 .project-overlay {
     position: absolute;
     inset: 0;
@@ -491,7 +647,6 @@ html, body {
     transition: background 0.3s ease, backdrop-filter 0.3s ease;
 }
 
-/* Deepen the translucent backdrop on hover for description readability */
 .portfolio-item:hover .project-overlay,
 .portfolio-item:focus-visible .project-overlay {
     background: rgba(0, 0, 0, 0.8);
@@ -526,179 +681,316 @@ html, body {
     margin-top: 6px;
 }
 
-/* Notes Modal Styles */
-.notes-categories {
-    color: black;
+/* Contact modal interior */
+#contact-modal .contact-card {
+    width: 100%;
+    padding: 20px 22px 24px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Notes modal interior */
+#notes-modal .notes-categories {
     display: flex;
-    gap: 1rem;
-    padding: 0 1.4rem;
+    gap: 8px;
+    padding: 14px 22px 0;
     flex-wrap: wrap;
 }
 
-.category-btn {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #111;
+#notes-modal .category-btn {
+    background: rgba(30, 41, 59, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
     padding: 0.5rem 1rem;
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
-    font-size: 1rem;
-    transition: background 0.3s ease;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.category-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
+#notes-modal .category-btn:hover {
+    background: rgba(51, 65, 85, 0.9);
+    border-color: rgba(56, 189, 248, 0.5);
 }
 
-.notes-list {
-    padding: 0 1.4rem;
-    max-height: 300px;
+#notes-modal .notes-list {
+    padding: 12px 22px 0;
+    max-height: 220px;
     overflow-y: auto;
 }
 
-.notes-item {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    padding: 1rem;
+#notes-modal .notes-item {
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
     margin-bottom: 0.5rem;
     cursor: pointer;
-    transition: background 0.3s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.notes-item:hover {
-    background: rgba(255, 255, 255, 0.1);
+#notes-modal .notes-item:hover {
+    background: rgba(51, 65, 85, 0.75);
+    border-color: rgba(56, 189, 248, 0.45);
 }
 
-.notes-item h3 {
+#notes-modal .notes-item h3,
+#notes-modal .notes-content h3 {
     margin: 0;
-    color: #111;
-    font-size: 1.1rem;
+    color: #f8fafc;
+    font-size: 1rem;
 }
 
-.notes-content {
-    padding: 0 1.4rem 1.4rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    margin-top: 1rem;
+#notes-modal .notes-content {
+    padding: 16px 22px 22px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    margin-top: 12px;
+    overflow-y: auto;
 }
 
-.notes-content h3 {
-    color: #111;
-    margin-bottom: 1rem;
-}
-
-.entry-content {
-    color: #111;
+#notes-modal .entry-content {
+    color: #cbd5e1;
     line-height: 1.6;
+    margin-top: 8px;
     white-space: pre-line;
 }
 
-#notes-modal .modal-content {
-    grid-template-rows: auto 1fr;
-}
-
-.resume-container {
+/* Resume modal interior */
+#resume-modal .resume-body {
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+    max-height: 70vh;
+    color: #e2e8f0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 40px 20px;
-    color: #333;
     line-height: 1.6;
 }
-.resume-header {
-    border-bottom: 2px solid #2c3e50;
-    padding-bottom: 20px;
-    margin-bottom: 30px;
+
+#resume-modal .resume-header {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    padding-bottom: 16px;
+    margin-bottom: 22px;
     text-align: center;
 }
-.resume-header h1 {
+
+#resume-modal .resume-header h1 {
     margin: 0;
-    color: #2c3e50;
-    font-size: 2.5em;
+    color: #ffffff;
+    font-size: 2rem;
 }
-.resume-title {
-    font-size: 1.2em;
-    color: #7f8c8d;
-    font-weight: 600;
-    margin-top: 5px;
+
+#resume-modal .contact-info {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #94a3b8;
 }
-.resume-summary {
-    margin-top: 15px;
-    font-size: 1em;
+
+#resume-modal .contact-info a {
+    color: #7dd3fc;
 }
-.resume-section {
-    margin-bottom: 30px;
-}
-.resume-section h2 {
-    color: #2c3e50;
-    border-bottom: 1px solid #ecf0f1;
+
+#resume-modal .section-title {
+    color: #7dd3fc;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
     padding-bottom: 5px;
-    margin-bottom: 15px;
-    font-size: 1.5em;
+    margin: 20px 0 12px;
+    font-size: 1.2rem;
 }
-.job, .education-item {
-    margin-bottom: 20px;
+
+#resume-modal .entry {
+    margin-bottom: 16px;
 }
-.job h3, .education-item h3 {
-    margin: 0 0 5px 0;
-    color: #2980b9;
-    font-size: 1.2em;
+
+#resume-modal .entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
 }
-.job-company, .education-school {
+
+#resume-modal .entry-title {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.05rem;
+}
+
+#resume-modal .entry-date {
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+#resume-modal .entry-subtitle {
+    margin: 2px 0 6px;
+    color: #cbd5e1;
     font-style: italic;
-    color: #7f8c8d;
-    margin: 0 0 10px 0;
+    font-size: 0.92rem;
 }
-.job ul {
+
+#resume-modal .bullet-list {
     margin: 0;
     padding-left: 20px;
-}
-.skills-list {
-    list-style-type: none;
-    padding: 0;
-}
-.skills-list li {
-    margin-bottom: 8px;
+    color: #cbd5e1;
 }
 
-/* Responsive & Mobile Fixes for Portfolio Modal */
-.modal-close {
+#resume-modal .skills-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#resume-modal .skill-tag {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #e2e8f0;
+    font-size: 0.85rem;
+}
+
+/* Game offline modal interior */
+#game-modal .modal-content {
+    text-align: center;
+}
+
+#game-modal p {
+    color: #cbd5e1;
+    margin: 0;
+}
+
+/* Records dark-glass list */
+.records-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.records-vinyl-lg,
+.record-vinyl-sm {
+    border-radius: 50%;
     flex-shrink: 0;
+    background: radial-gradient(
+        circle at center,
+        #0f172a 0 11%,
+        var(--label-color, #fbbf24) 12% 28%,
+        #1e293b 29% 31%,
+        #0b0f19 32% 100%
+    );
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
-.modal.portfolio-mode .modal-content {
+.records-vinyl-lg {
+    width: 44px;
+    height: 44px;
+}
+
+.record-vinyl-sm {
+    width: 32px;
+    height: 32px;
+}
+
+.records-list {
     display: flex;
     flex-direction: column;
-    max-height: 90vh;
-    gap: 0;
+    gap: 10px;
+    padding: 16px 22px 22px;
 }
 
-.modal.portfolio-mode .modal-header {
+.record-track-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(30, 41, 59, 0.55);
+    color: #e2e8f0;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.record-track-btn:hover {
+    background: rgba(51, 65, 85, 0.7);
+    border-color: rgba(56, 189, 248, 0.45);
+}
+
+.record-track-btn.is-active {
+    background: rgba(30, 58, 86, 0.65);
+    border-color: rgba(56, 189, 248, 0.55);
+}
+
+.record-track-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.record-track-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.record-track-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.record-track-sub {
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+
+.record-track-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex-shrink: 0;
-    padding: 1.25rem 1.5rem 0.75rem;
-    gap: 1rem;
 }
 
-.modal.portfolio-mode .thumbnail-list {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    grid-auto-rows: 160px;
-    align-content: start;
-    gap: 1.25rem;
-    padding: 1rem 1.5rem 1.75rem;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+.record-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.modal.portfolio-mode .portfolio-item {
-    box-sizing: border-box;
-    width: 100% !important;
-    height: 160px !important;
-    aspect-ratio: auto !important;
+.record-badge-play {
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    background: rgba(2, 132, 199, 0.18);
+    color: #7dd3fc;
+}
+
+.record-badge-playing {
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    background: rgba(21, 128, 61, 0.25);
+    color: #86efac;
+}
+
+.record-badge-selected {
+    color: #86efac;
+    font-size: 0.76rem;
+    font-weight: 600;
 }
 
 /* Narrow windows & Mobile */
@@ -710,7 +1002,7 @@ html, body {
     }
 
     .modal.portfolio-mode .modal-header {
-        padding: 1rem 1rem 0.5rem;
+        padding: 1rem 1rem 0.75rem;
     }
 
     .modal.portfolio-mode .modal-header h2 {
@@ -755,29 +1047,4 @@ html, body {
         margin-top: 4px;
         font-size: 0.82rem;
     }
-    
-    .records-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 16px 20px 20px;
-    }
-
-    .record-track-btn {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        width: 100%;
-        padding: 10px 14px;
-        border-radius: 10px;
-        text-align: left;
-        cursor: pointer;
-    }
-
-    .record-track-btn.is-active {
-        outline: 2px solid currentColor;
-        font-weight: 600;
-    }
-
 }
