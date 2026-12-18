@@ -21,7 +21,7 @@
       --pip: #0f172a;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -365,6 +365,8 @@
     let applyingRemote = false;
     let handUnsub = null;
     let drawReqUnsub = null;
+    let drawReqTimer = null;
+    let drawPendingMessage = null;
 
     let scores = { p1: 0, p2: 0 };
     let board = null;
@@ -372,6 +374,14 @@
     let localBoneyard = []; // Host-side only in synced mode; never written to Firebase
     let pnpHandRevealed = false;
     let lastPnpTurn = null;
+
+    function clearDrawRequestTimer() {
+      if (drawReqTimer) {
+        clearTimeout(drawReqTimer);
+        drawReqTimer = null;
+      }
+      drawPendingMessage = null;
+    }
 
     function createDeck() {
       const tiles = [];
@@ -390,6 +400,7 @@
 
     function newRound() {
       if (isSynced && mySeat !== "p1") return;
+      clearDrawRequestTimer();
       const deck = createDeck();
       const p1 = deck.splice(0, 7);
       const p2 = deck.splice(0, 7);
@@ -536,11 +547,27 @@
 
       if (isSynced && board.mode === "p2p" && mySeat !== "p1") {
         if ((board.boneyardCount ?? 0) > 0 && db && roomKey) {
+          clearDrawRequestTimer();
           passBtn.disabled = true;
+          drawPendingMessage = "Requesting tile from host...";
+          handHint.textContent = drawPendingMessage;
+
+          drawReqTimer = setTimeout(() => {
+            drawReqTimer = null;
+            drawPendingMessage = "Host did not respond to draw request — try again.";
+            passBtn.disabled = false;
+            handHint.textContent = drawPendingMessage;
+          }, 4000);
+
           set(ref(db, `rooms/${roomKey}/dominoes/drawRequest`), {
             seat: mySeat,
             ts: Date.now()
-          }).catch(() => {});
+          }).catch(() => {
+            clearDrawRequestTimer();
+            drawPendingMessage = "Could not send draw request — try again.";
+            passBtn.disabled = false;
+            handHint.textContent = drawPendingMessage;
+          });
           return;
         }
         board.passes = (board.passes || 0) + 1;
@@ -737,8 +764,8 @@
       handTitle.textContent = isLive2P
         ? `Your Hand (${activeHandPlayer.toUpperCase()})`
         : (board.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand");
-      handHint.textContent = "Click a highlighted tile (or Left/Right) to play";
-      passBtn.disabled = !isMyTurn || hasAnyMove;
+      handHint.textContent = drawPendingMessage || "Click a highlighted tile (or Left/Right) to play";
+      passBtn.disabled = Boolean(drawReqTimer) || !isMyTurn || hasAnyMove;
       passBtn.textContent = (board.boneyardCount ?? 0) > 0 ? "Draw Tile" : "Pass Turn";
 
       activeHand.forEach((tile) => {
@@ -809,16 +836,17 @@
       handUnsub = onValue(ref(db, `rooms/${roomKey}/dominoes/hands/${seat}`), (snap) => {
         const tileList = snap.val();
         hands[seat] = Array.isArray(tileList) ? tileList : [];
+        clearDrawRequestTimer();
         render();
       });
     }
 
-    function bindHostDrawListener() {
+    function bindHostDrawListener(canAnswerDraws) {
       if (drawReqUnsub) {
         drawReqUnsub();
         drawReqUnsub = null;
       }
-      if (!db || !roomKey || !isHostFrame) return;
+      if (!db || !roomKey || !canAnswerDraws) return;
       drawReqUnsub = onValue(ref(db, `rooms/${roomKey}/dominoes/drawRequest`), (snap) => {
         const req = snap.val();
         if (!req || !req.seat || !board || board.winner) return;
@@ -853,7 +881,7 @@
         syncBadge.textContent = `Synced · Seat ${mySeat.toUpperCase()}`;
 
         bindSeatHandListener(mySeat);
-        bindHostDrawListener();
+        bindHostDrawListener(isHostFrame || mySeat === "p1");
 
         onValue(ref(db, `rooms/${roomKey}/controller`), (snap) => {
           const ctrl = snap.val();
@@ -862,6 +890,7 @@
             mySeat = nextSeat;
             bindSeatHandListener(mySeat);
           }
+          bindHostDrawListener(isHostFrame || mySeat === "p1");
           syncBadge.textContent = `Synced · Seat ${mySeat.toUpperCase()}`;
           render();
         });
@@ -876,6 +905,7 @@
             opponentSelect.value = board.mode;
           }
           applyingRemote = false;
+          clearDrawRequestTimer();
           render();
         });
 
