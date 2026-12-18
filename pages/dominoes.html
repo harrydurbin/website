@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noai, noimageai" />
+  <title>Harry's Dominoes</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --panel: #131927;
+      --panel-2: #1a2235;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --tile-bg: #f8fafc;
+      --tile-border: #cbd5e1;
+      --pip: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at top, #172038 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    button, select {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      background: #24304a;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-text {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .board-card {
+      flex: 1;
+      min-height: 230px;
+      background: radial-gradient(circle at center, #143329 0%, #0c1d18 100%);
+      border: 2px solid rgba(34, 197, 94, 0.28);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ends-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: #bbf7d0;
+    }
+
+    .end-pill {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(187, 247, 208, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .chain {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 4px;
+      min-height: 92px;
+    }
+
+    .hand-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 76px;
+    }
+
+    .tile {
+      display: inline-flex;
+      align-items: center;
+      background: var(--tile-bg);
+      color: var(--pip);
+      border: 2px solid var(--tile-border);
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .tile.playable {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 14px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .tile.playable:hover {
+      transform: translateY(-3px);
+    }
+
+    .tile.face-down {
+      background: #1e293b;
+      border-color: #475569;
+      color: #94a3b8;
+      width: 44px;
+      height: 72px;
+      justify-content: center;
+      font-size: 0.75rem;
+    }
+
+    .half {
+      width: 34px;
+      height: 58px;
+      border-radius: 5px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 4px;
+      place-items: center;
+    }
+
+    .divider {
+      width: 2px;
+      height: 46px;
+      background: #94a3b8;
+      border-radius: 2px;
+    }
+
+    .pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pip);
+    }
+
+    .play-actions {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div class="group">
+      <span id="turnStatus" class="status-text">Player 1's turn</span>
+      <span id="syncBadge" class="muted">Local table</span>
+    </div>
+    <div class="group">
+      <label for="opponentSelect" class="muted">Mode:</label>
+      <select id="opponentSelect">
+        <option value="bot">vs Bot</option>
+        <option value="pnp">Pass &amp; Play</option>
+      </select>
+      <button id="passBtn" type="button">Draw / Pass</button>
+      <button id="newGameBtn" type="button" class="btn-primary">New Game</button>
+    </div>
+  </div>
+
+  <div class="board-card">
+    <div class="ends-row">
+      <span class="end-pill" id="leftEndPill">Left end: Any</span>
+      <span class="end-pill" id="rightEndPill">Right end: Any</span>
+      <span class="end-pill" id="boneyardPill">Boneyard: 0</span>
+      <span class="end-pill" id="botCountPill">Opponent tiles: 0</span>
+    </div>
+    <div id="chain" class="chain"></div>
+    <div id="scoreText" class="muted">Scores — You: 0 · Opponent: 0</div>
+  </div>
+
+  <div class="hand-card">
+    <div class="group" style="justify-content: space-between;">
+      <span id="handTitle" class="status-text">Your Hand</span>
+      <span class="muted">Click a highlighted tile (or Left/Right) to play</span>
+    </div>
+    <div id="hand" class="hand-row"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDxjcQZMXmmT2MSziNMQJmbfaIW-Mqu7RI",
+      databaseURL: "https://harry-arcade-default-rtdb.firebaseio.com",
+      projectId: "harry-arcade"
+    };
+
+    const PIP_GRIDS = {
+      0: [],
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const turnStatus = $("turnStatus");
+    const syncBadge = $("syncBadge");
+    const opponentSelect = $("opponentSelect");
+    const passBtn = $("passBtn");
+    const newGameBtn = $("newGameBtn");
+    const leftEndPill = $("leftEndPill");
+    const rightEndPill = $("rightEndPill");
+    const boneyardPill = $("boneyardPill");
+    const botCountPill = $("botCountPill");
+    const chainEl = $("chain");
+    const scoreText = $("scoreText");
+    const handTitle = $("handTitle");
+    const handEl = $("hand");
+
+    let roomKey = null;
+    let db = null;
+    let applyingRemote = false;
+    let scores = { p1: 0, p2: 0 };
+    let state = null;
+
+    function createDeck() {
+      const tiles = [];
+      let id = 1;
+      for (let a = 0; a <= 6; a++) {
+        for (let b = a; b <= 6; b++) {
+          tiles.push({ id: id++, a, b });
+        }
+      }
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+      }
+      return tiles;
+    }
+
+    function newRound() {
+      const deck = createDeck();
+      state = {
+        mode: opponentSelect.value,
+        chain: [],
+        p1: deck.splice(0, 7),
+        p2: deck.splice(0, 7),
+        boneyard: deck,
+        turn: "p1",
+        passes: 0,
+        winner: null,
+        updatedAt: Date.now()
+      };
+      persistState();
+      render();
+    }
+
+    function getEnds() {
+      if (!state.chain.length) return { left: null, right: null };
+      return {
+        left: state.chain[0].a,
+        right: state.chain[state.chain.length - 1].b
+      };
+    }
+
+    function canPlayOn(tile, side) {
+      const { left, right } = getEnds();
+      if (left === null) return true;
+      if (side === "left") return tile.a === left || tile.b === left;
+      if (side === "right") return tile.a === right || tile.b === right;
+      return false;
+    }
+
+    function playTile(player, tileId, side) {
+      if (!state || state.winner || state.turn !== player) return;
+      const hand = state[player];
+      const idx = hand.findIndex((t) => t.id === tileId);
+      if (idx === -1) return;
+      const tile = hand[idx];
+
+      const { left, right } = getEnds();
+      let placed = { ...tile };
+      if (left === null) {
+        state.chain.push(placed);
+      } else if (side === "left") {
+        if (placed.b !== left) placed = { id: placed.id, a: placed.b, b: placed.a };
+        if (placed.b !== left) return;
+        state.chain.unshift(placed);
+      } else if (side === "right") {
+        if (placed.a !== right) placed = { id: placed.id, a: placed.b, b: placed.a };
+        if (placed.a !== right) return;
+        state.chain.push(placed);
+      } else {
+        return;
+      }
+
+      hand.splice(idx, 1);
+      state.passes = 0;
+
+      if (hand.length === 0) {
+        state.winner = player;
+        const pts = (player === "p1" ? state.p2 : state.p1).reduce((s, t) => s + t.a + t.b, 0);
+        scores[player] += pts;
+      } else {
+        state.turn = player === "p1" ? "p2" : "p1";
+      }
+
+      state.updatedAt = Date.now();
+      persistState();
+      render();
+      maybeBotMove();
+    }
+
+    function handlePass() {
+      if (!state || state.winner) return;
+      const player = state.turn;
+      const hasMove = state[player].some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
+      if (hasMove) return;
+
+      if (state.boneyard.length > 0) {
+        state[player].push(state.boneyard.pop());
+        state.passes = 0;
+      } else {
+        state.passes += 1;
+        if (state.passes >= 2) {
+          const s1 = state.p1.reduce((acc, t) => acc + t.a + t.b, 0);
+          const s2 = state.p2.reduce((acc, t) => acc + t.a + t.b, 0);
+          state.winner = s1 <= s2 ? "p1" : "p2";
+          scores[state.winner] += Math.abs(s1 - s2);
+        } else {
+          state.turn = player === "p1" ? "p2" : "p1";
+        }
+      }
+
+      state.updatedAt = Date.now();
+      persistState();
+      render();
+      maybeBotMove();
+    }
+
+    function maybeBotMove() {
+      if (!state || state.winner || state.mode !== "bot" || state.turn !== "p2") return;
+      setTimeout(() => {
+        if (!state || state.winner || state.mode !== "bot" || state.turn !== "p2") return;
+        const move = state.p2
+          .flatMap((t) => [
+            canPlayOn(t, "left") ? { id: t.id, side: "left", weight: t.a + t.b } : null,
+            canPlayOn(t, "right") ? { id: t.id, side: "right", weight: t.a + t.b } : null
+          ])
+          .filter(Boolean)
+          .sort((a, b) => b.weight - a.weight)[0];
+
+        if (move) {
+          playTile("p2", move.id, move.side);
+        } else {
+          handlePass();
+        }
+      }, 550);
+    }
+
+    function makeHalf(val) {
+      const half = document.createElement("div");
+      half.className = "half";
+      const active = new Set(PIP_GRIDS[val] || []);
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        if (active.has(i)) {
+          const pip = document.createElement("span");
+          pip.className = "pip";
+          cell.appendChild(pip);
+        }
+        half.appendChild(cell);
+      }
+      return half;
+    }
+
+    function makeTileEl(tile) {
+      const el = document.createElement("div");
+      el.className = "tile";
+      el.append(makeHalf(tile.a), Object.assign(document.createElement("div"), { className: "divider" }), makeHalf(tile.b));
+      return el;
+    }
+
+    function render() {
+      if (!state) return;
+      const { left, right } = getEnds();
+      leftEndPill.textContent = `Left end: ${left === null ? "Any" : left}`;
+      rightEndPill.textContent = `Right end: ${right === null ? "Any" : right}`;
+      boneyardPill.textContent = `Boneyard: ${state.boneyard.length}`;
+      botCountPill.textContent = `Opponent tiles: ${state.p2.length}`;
+      scoreText.textContent = `Scores — You: ${scores.p1} · Opponent: ${scores.p2}`;
+
+      if (state.winner) {
+        turnStatus.textContent = state.winner === "p1" ? "Player 1 wins the round!" : "Player 2 wins the round!";
+      } else if (state.mode === "bot") {
+        turnStatus.textContent = state.turn === "p1" ? "Your turn" : "Bot is thinking...";
+      } else {
+        turnStatus.textContent = state.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
+      }
+
+      chainEl.innerHTML = "";
+      if (!state.chain.length) {
+        const empty = document.createElement("span");
+        empty.className = "muted";
+        empty.textContent = "Table is empty — play any tile to start.";
+        chainEl.appendChild(empty);
+      } else {
+        state.chain.forEach((tile) => chainEl.appendChild(makeTileEl(tile)));
+      }
+
+      const activeHandPlayer = state.mode === "pnp" && state.turn === "p2" ? "p2" : "p1";
+      const activeHand = state[activeHandPlayer];
+      const isMyTurn = !state.winner && state.turn === activeHandPlayer;
+      const hasAnyMove = activeHand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
+
+      handTitle.textContent = state.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand";
+      passBtn.disabled = !isMyTurn || hasAnyMove;
+      passBtn.textContent = state.boneyard.length > 0 ? "Draw Tile" : "Pass Turn";
+
+      handEl.innerHTML = "";
+      activeHand.forEach((tile) => {
+        const okL = isMyTurn && canPlayOn(tile, "left");
+        const okR = isMyTurn && canPlayOn(tile, "right");
+        const ok = okL || okR;
+
+        const wrap = document.createElement("div");
+        wrap.className = "group";
+        const tileEl = makeTileEl(tile);
+        if (ok) {
+          tileEl.classList.add("playable");
+          tileEl.addEventListener("click", () => {
+            if (okL && !okR) playTile(activeHandPlayer, tile.id, "left");
+            else if (okR && !okL) playTile(activeHandPlayer, tile.id, "right");
+            else playTile(activeHandPlayer, tile.id, "right");
+          });
+        }
+        wrap.appendChild(tileEl);
+
+        if (okL && okR && state.chain.length > 0) {
+          const actions = document.createElement("div");
+          actions.className = "play-actions";
+          const bL = document.createElement("button");
+          bL.type = "button";
+          bL.textContent = "L";
+          bL.addEventListener("click", () => playTile(activeHandPlayer, tile.id, "left"));
+          const bR = document.createElement("button");
+          bR.type = "button";
+          bR.textContent = "R";
+          bR.addEventListener("click", () => playTile(activeHandPlayer, tile.id, "right"));
+          actions.append(bL, bR);
+          wrap.appendChild(actions);
+        }
+
+        handEl.appendChild(wrap);
+      });
+    }
+
+    function persistState() {
+      if (!db || !roomKey || applyingRemote || !state) return;
+      set(ref(db, `rooms/${roomKey}/dominoes`), { state, scores }).catch(() => {});
+    }
+
+    function initRoomSync() {
+      try {
+        roomKey = sessionStorage.getItem("harrys_arcade_room_key");
+      } catch (_) {}
+
+      if (!roomKey || !/^[0-9a-f]{64}$/.test(roomKey)) return;
+
+      try {
+        const fbApp = initializeApp(firebaseConfig, "dominoes-sync");
+        db = getDatabase(fbApp);
+        syncBadge.textContent = "Synced to room";
+        onValue(ref(db, `rooms/${roomKey}/dominoes`), (snap) => {
+          const payload = snap.val();
+          if (!payload || !payload.state) return;
+          if (state && payload.state.updatedAt <= state.updatedAt) return;
+          applyingRemote = true;
+          state = payload.state;
+          scores = payload.scores || scores;
+          opponentSelect.value = state.mode || "bot";
+          applyingRemote = false;
+          render();
+          maybeBotMove();
+        });
+      } catch (_) {
+        syncBadge.textContent = "Local table";
+      }
+    }
+
+    opponentSelect.addEventListener("change", newRound);
+    newGameBtn.addEventListener("click", newRound);
+    passBtn.addEventListener("click", handlePass);
+
+    initRoomSync();
+    newRound();
+  </script>
+</body>
+</html>
