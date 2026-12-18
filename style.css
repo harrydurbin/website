@@ -684,6 +684,7 @@ html, body {
 /* Contact modal interior */
 #contact-modal .contact-card {
     width: 100%;
+    box-sizing: border-box;
     padding: 20px 22px 24px;
     background: transparent;
     border: none;
