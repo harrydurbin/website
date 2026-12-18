@@ -253,8 +253,9 @@
     <div class="group">
       <label for="opponentSelect" class="muted">Mode:</label>
       <select id="opponentSelect">
+        <option value="p2p">Live 2P (Synced)</option>
         <option value="bot">vs Bot</option>
-        <option value="pnp">Pass &amp; Play</option>
+        <option value="pnp">Pass &amp; Play (Local)</option>
       </select>
       <button id="passBtn" type="button">Draw / Pass</button>
       <button id="newGameBtn" type="button" class="btn-primary">New Game</button>
@@ -321,9 +322,12 @@
     let roomKey = null;
     let db = null;
     let myViewerId = null;
+    let isHostFrame = false;
     let mySeat = "p1"; // "p1" | "p2" | "spectator"
     let isSynced = false;
     let applyingRemote = false;
+    let handUnsub = null;
+    let drawReqUnsub = null;
 
     let scores = { p1: 0, p2: 0 };
     let board = null;
@@ -354,8 +358,12 @@
       const p2 = deck.splice(0, 7);
       localBoneyard = deck;
 
+      const mode = isSynced
+        ? (opponentSelect.value === "pnp" ? "pnp" : "p2p")
+        : (opponentSelect.value === "p2p" ? "bot" : opponentSelect.value);
+
       board = {
-        mode: isSynced ? "p2p" : opponentSelect.value,
+        mode,
         chain: [],
         p1Count: p1.length,
         p2Count: p2.length,
@@ -368,6 +376,10 @@
       hands = { p1, p2 };
       pnpHandRevealed = false;
       lastPnpTurn = board.turn;
+
+      if (isSynced && db && roomKey) {
+        remove(ref(db, `rooms/${roomKey}/dominoes/drawRequest`)).catch(() => {});
+      }
 
       persistBoardAndHands(["p1", "p2"]);
       render();
@@ -392,7 +404,7 @@
 
     function canPlayerAct(player) {
       if (!board || board.winner || board.turn !== player) return false;
-      if (isSynced) return mySeat === player;
+      if (isSynced && board.mode === "p2p") return mySeat === player;
       if (board.mode === "bot") return player === "p1";
       return true;
     }
@@ -441,35 +453,20 @@
       maybeBotMove();
     }
 
-    function handlePass() {
+    function applyDrawOrPass(player) {
       if (!board || board.winner) return;
-      const player = board.turn;
-      if (!canPlayerAct(player)) return;
-
       const hand = hands[player] || [];
       const hasMove = hand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
       if (hasMove) return;
 
-      if (isSynced) {
-        if (mySeat !== "p1") return; // Host draws from private boneyard; extend with a draw request if needed
-        if (localBoneyard.length > 0) {
-          hand.push(localBoneyard.pop());
-          board.boneyardCount = localBoneyard.length;
-          board.p1Count = hands.p1.length;
-          board.p2Count = hands.p2.length;
-          board.passes = 0;
-          board.updatedAt = Date.now();
-          persistBoardAndHands([player]);
-          render();
-          return;
-        }
-      } else if (localBoneyard.length > 0) {
+      if (localBoneyard.length > 0) {
         hand.push(localBoneyard.pop());
         board.boneyardCount = localBoneyard.length;
-        board.p1Count = hands.p1.length;
-        board.p2Count = hands.p2.length;
+        board.p1Count = (hands.p1 || []).length;
+        board.p2Count = (hands.p2 || []).length;
         board.passes = 0;
         board.updatedAt = Date.now();
+        persistBoardAndHands([player]);
         render();
         return;
       }
@@ -491,10 +488,39 @@
       maybeBotMove();
     }
 
+    function handlePass() {
+      if (!board || board.winner) return;
+      const player = board.turn;
+      if (!canPlayerAct(player)) return;
+
+      const hand = hands[player] || [];
+      const hasMove = hand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
+      if (hasMove) return;
+
+      if (isSynced && board.mode === "p2p" && mySeat !== "p1") {
+        if ((board.boneyardCount ?? 0) > 0 && db && roomKey) {
+          passBtn.disabled = true;
+          set(ref(db, `rooms/${roomKey}/dominoes/drawRequest`), {
+            seat: mySeat,
+            ts: Date.now()
+          }).catch(() => {});
+          return;
+        }
+        board.passes = (board.passes || 0) + 1;
+        board.turn = player === "p1" ? "p2" : "p1";
+        board.updatedAt = Date.now();
+        persistBoardAndHands([]);
+        render();
+        return;
+      }
+
+      applyDrawOrPass(player);
+    }
+
     function maybeBotMove() {
-      if (!board || board.winner || isSynced || board.mode !== "bot" || board.turn !== "p2") return;
+      if (!board || board.winner || board.mode !== "bot" || board.turn !== "p2") return;
       setTimeout(() => {
-        if (!board || board.winner || isSynced || board.mode !== "bot" || board.turn !== "p2") return;
+        if (!board || board.winner || board.mode !== "bot" || board.turn !== "p2") return;
         const move = (hands.p2 || [])
           .flatMap((t) => [
             canPlayOn(t, "left") ? { id: t.id, side: "left", weight: t.a + t.b } : null,
@@ -506,7 +532,7 @@
         if (move) {
           playTile("p2", move.id, move.side);
         } else {
-          handlePass();
+          applyDrawOrPass("p2");
         }
       }, 550);
     }
@@ -563,8 +589,9 @@
 
       const p1Count = isSynced ? (board.p1Count ?? hands.p1.length) : hands.p1.length;
       const p2Count = isSynced ? (board.p2Count ?? hands.p2.length) : hands.p2.length;
+      const isLive2P = isSynced && board.mode === "p2p";
 
-      if (isSynced) {
+      if (isLive2P) {
         opponentSelect.disabled = mySeat !== "p1";
         newGameBtn.disabled = mySeat !== "p1";
         if (mySeat === "p1") {
@@ -578,15 +605,15 @@
           scoreText.textContent = `Scores — P1: ${scores.p1 || 0} · P2: ${scores.p2 || 0}`;
         }
       } else {
-        opponentSelect.disabled = false;
-        newGameBtn.disabled = false;
+        opponentSelect.disabled = isSynced && mySeat !== "p1";
+        newGameBtn.disabled = isSynced && mySeat !== "p1";
         botCountPill.textContent = `Opponent tiles: ${p2Count}`;
         scoreText.textContent = `Scores — You: ${scores.p1 || 0} · Opponent: ${scores.p2 || 0}`;
       }
 
       if (board.winner) {
         turnStatus.textContent = board.winner === "p1" ? "Player 1 wins the round!" : "Player 2 wins the round!";
-      } else if (isSynced) {
+      } else if (isLive2P) {
         if (board.turn === mySeat) turnStatus.textContent = "Your turn";
         else turnStatus.textContent = board.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
       } else if (board.mode === "bot") {
@@ -595,10 +622,7 @@
         turnStatus.textContent = board.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
       }
 
-      // Always render opponent tiles face-down so neither player can peek
-      const oppCount = isSynced
-        ? (mySeat === "p2" ? p1Count : p2Count)
-        : p2Count;
+      const oppCount = isLive2P ? (mySeat === "p2" ? p1Count : p2Count) : p2Count;
       renderFaceDownRow(opponentHandEl, oppCount);
 
       chainEl.innerHTML = "";
@@ -613,7 +637,7 @@
 
       handEl.innerHTML = "";
 
-      if (isSynced && mySeat === "spectator") {
+      if (isLive2P && mySeat === "spectator") {
         handTitle.textContent = "Spectator View";
         handHint.textContent = "Hands are hidden to keep the game fair";
         passBtn.disabled = true;
@@ -621,11 +645,11 @@
         return;
       }
 
-      const activeHandPlayer = isSynced
+      const activeHandPlayer = isLive2P
         ? mySeat
         : (board.mode === "pnp" ? board.turn : "p1");
 
-      if (!isSynced && board.mode === "pnp" && !board.winner && !pnpHandRevealed) {
+      if (board.mode === "pnp" && !board.winner && !pnpHandRevealed) {
         handTitle.textContent = `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand (Hidden)`;
         handHint.textContent = "Pass the screen, then reveal your tiles";
         passBtn.disabled = true;
@@ -652,11 +676,11 @@
       const isMyTurn = canPlayerAct(activeHandPlayer);
       const hasAnyMove = activeHand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
 
-      handTitle.textContent = isSynced
+      handTitle.textContent = isLive2P
         ? `Your Hand (${activeHandPlayer.toUpperCase()})`
         : (board.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand");
       handHint.textContent = "Click a highlighted tile (or Left/Right) to play";
-      passBtn.disabled = !isMyTurn || hasAnyMove || (isSynced && mySeat !== "p1" && (board.boneyardCount ?? 0) > 0);
+      passBtn.disabled = !isMyTurn || hasAnyMove;
       passBtn.textContent = (board.boneyardCount ?? 0) > 0 ? "Draw Tile" : "Pass Turn";
 
       activeHand.forEach((tile) => {
@@ -711,11 +735,39 @@
     }
 
     function resolveSeat(ctrl) {
-      if (!myViewerId) return "p1"; // Direct host view
+      if (isHostFrame || !myViewerId) return "p1";
       if (ctrl && ctrl.viewerId === myViewerId) {
         return ctrl.slot === 1 ? "p1" : "p2";
       }
       return "spectator";
+    }
+
+    function bindSeatHandListener(seat) {
+      if (handUnsub) {
+        handUnsub();
+        handUnsub = null;
+      }
+      if (!db || !roomKey || seat === "spectator") return;
+      handUnsub = onValue(ref(db, `rooms/${roomKey}/dominoes/hands/${seat}`), (snap) => {
+        const tileList = snap.val();
+        hands[seat] = Array.isArray(tileList) ? tileList : [];
+        render();
+      });
+    }
+
+    function bindHostDrawListener() {
+      if (drawReqUnsub) {
+        drawReqUnsub();
+        drawReqUnsub = null;
+      }
+      if (!db || !roomKey || !isHostFrame) return;
+      drawReqUnsub = onValue(ref(db, `rooms/${roomKey}/dominoes/drawRequest`), (snap) => {
+        const req = snap.val();
+        if (!req || !req.seat || !board || board.winner) return;
+        if (board.turn !== req.seat) return;
+        remove(ref(db, `rooms/${roomKey}/dominoes/drawRequest`)).catch(() => {});
+        applyDrawOrPass(req.seat);
+      });
     }
 
     function initRoomSync() {
@@ -723,26 +775,34 @@
         roomKey = sessionStorage.getItem("harrys_arcade_room_key");
       } catch (_) {}
 
-      if (!roomKey || !/^[0-9a-f]{64}$/.test(roomKey)) return;
+      isHostFrame = new URLSearchParams(window.location.search).get("host") === "true";
+      if (!isHostFrame) {
+        try {
+          myViewerId = sessionStorage.getItem("harrys_arcade_viewer_id") || null;
+        } catch (_) {}
+      }
+
+      if (!roomKey || !/^[0-9a-f]{64}$/.test(roomKey)) {
+        opponentSelect.value = "bot";
+        return;
+      }
 
       try {
         const fbApp = initializeApp(firebaseConfig, "dominoes-sync");
         db = getDatabase(fbApp);
         isSynced = true;
-        syncBadge.textContent = "Synced · Seat P1";
+        mySeat = isHostFrame ? "p1" : "spectator";
+        syncBadge.textContent = `Synced · Seat ${mySeat.toUpperCase()}`;
 
-        const isHostParam = new URLSearchParams(window.location.search).get("host") === "true";
-        if (!isHostParam) {
-          myViewerId = sessionStorage.getItem("harrys_arcade_viewer_id") || null;
-          mySeat = "spectator";
-        }
+        bindSeatHandListener(mySeat);
+        bindHostDrawListener();
 
         onValue(ref(db, `rooms/${roomKey}/controller`), (snap) => {
           const ctrl = snap.val();
-          if (myViewerId) {
-            mySeat = resolveSeat(ctrl);
-          } else {
-            mySeat = "p1";
+          const nextSeat = resolveSeat(ctrl);
+          if (nextSeat !== mySeat) {
+            mySeat = nextSeat;
+            bindSeatHandListener(mySeat);
           }
           syncBadge.textContent = `Synced · Seat ${mySeat.toUpperCase()}`;
           render();
@@ -754,6 +814,9 @@
           if (board && remoteBoard.updatedAt && remoteBoard.updatedAt < board.updatedAt) return;
           applyingRemote = true;
           board = { ...remoteBoard, chain: remoteBoard.chain || [] };
+          if (board.mode === "p2p" || board.mode === "pnp") {
+            opponentSelect.value = board.mode;
+          }
           applyingRemote = false;
           render();
         });
@@ -766,15 +829,6 @@
           }
         });
 
-        if (mySeat !== "spectator") {
-          onValue(ref(db, `rooms/${roomKey}/dominoes/hands/${mySeat}`), (snap) => {
-            const tileList = snap.val();
-            hands[mySeat] = Array.isArray(tileList) ? tileList : [];
-            render();
-          });
-        }
-
-        // Remove legacy shared state node if present
         remove(ref(db, `rooms/${roomKey}/dominoes/state`)).catch(() => {});
       } catch (_) {
         isSynced = false;
@@ -783,7 +837,19 @@
     }
 
     opponentSelect.addEventListener("change", () => {
-      if (!isSynced) newRound();
+      if (!isSynced) {
+        newRound();
+        return;
+      }
+      if (mySeat !== "p1") return;
+      if (opponentSelect.value === "pnp" && board) {
+        board.mode = "pnp";
+        board.updatedAt = Date.now();
+        persistBoardAndHands([]);
+        render();
+      } else {
+        newRound();
+      }
     });
     newGameBtn.addEventListener("click", newRound);
     passBtn.addEventListener("click", handlePass);

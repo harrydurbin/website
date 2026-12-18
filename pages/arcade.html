@@ -1255,11 +1255,7 @@
         // Visitor state
         const myViewerId = `v_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
         try { sessionStorage.setItem("harrys_arcade_viewer_id", myViewerId); } catch (_) {}
-        const src = mode === "host" ? `${DOMINOES_URL}?host=true` : DOMINOES_URL;
-        if (!dominoesFrame.getAttribute("src")) {
-        dominoesFrame.setAttribute("src", src);
-        }
-        
+
         let visitorRegistered = false;
         let visitorUnsubs = [];
         let visitorRoomUnsubs = [];
@@ -1822,11 +1818,16 @@
             }
 
             if (isDom) {
-                if (!dominoesFrame.getAttribute("src")) {
-                    dominoesFrame.setAttribute("src", DOMINOES_URL);
+                const desiredSrc = mode === "host" ? `${DOMINOES_URL}?host=true` : DOMINOES_URL;
+                if (dominoesFrame.getAttribute("src") !== desiredSrc) {
+                    dominoesFrame.setAttribute("src", desiredSrc);
                 }
                 releaseAllRemoteButtons();
                 releaseGuestKeys();
+                if (mode === "host" || (mode === "visitor" && myAssignedSlot !== 0)) {
+                    camSection.classList.remove("hidden");
+                    setSidebarCollapsed(false);
+                }
                 if (currentEmu) {
                     try { currentEmu.pause?.(); } catch (_) {}
                 }
@@ -1959,6 +1960,7 @@
         // ============================================================
         function enterHostMode() {
             mode = "host";
+            dominoesFrame.removeAttribute("src");
             rolePill.textContent = "HOST";
             rolePill.classList.remove("hidden");
             hostBar.classList.remove("hidden");
@@ -2321,6 +2323,7 @@
         // ============================================================
         function enterVisitorMode() {
             mode = "visitor";
+            dominoesFrame.removeAttribute("src");
             hostBar.classList.add("hidden");
             guestBar.classList.remove("hidden");
             viewersSection.classList.add("hidden");
