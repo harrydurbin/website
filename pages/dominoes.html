@@ -154,16 +154,38 @@
     }
 
     .tile {
-      display: inline-flex;
-      align-items: center;
-      background: var(--tile-bg);
-      color: var(--pip);
-      border: 2px solid var(--tile-border);
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      padding: 4px;
-      gap: 4px;
-      user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    user-select: none;
+    flex-shrink: 0;
+    }
+
+    .half {
+    position: relative;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 60px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 4px;
+    }
+
+    .pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #0f172a;
+    place-self: center;
     }
 
     .tile.playable {
@@ -186,31 +208,11 @@
       font-size: 0.75rem;
     }
 
-    .half {
-      width: 34px;
-      height: 58px;
-      border-radius: 5px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 4px;
-      place-items: center;
-    }
-
     .divider {
       width: 2px;
       height: 46px;
       background: #94a3b8;
       border-radius: 2px;
-    }
-
-    .pip {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--pip);
     }
 
     .play-actions {
@@ -433,19 +435,17 @@
     }
 
     function makeHalf(val) {
-      const half = document.createElement("div");
-      half.className = "half";
-      const active = new Set(PIP_GRIDS[val] || []);
-      for (let i = 0; i < 9; i++) {
-        const cell = document.createElement("div");
-        if (active.has(i)) {
-          const pip = document.createElement("span");
-          pip.className = "pip";
-          cell.appendChild(pip);
-        }
-        half.appendChild(cell);
-      }
-      return half;
+    const half = document.createElement("div");
+    half.className = "half";
+    const cells = PIP_GRIDS[val] || [];
+    for (const idx of cells) {
+        const pip = document.createElement("span");
+        pip.className = "pip";
+        pip.style.gridColumn = String((idx % 3) + 1);
+        pip.style.gridRow = String(Math.floor(idx / 3) + 1);
+        half.appendChild(pip);
+    }
+    return half;
     }
 
     function makeTileEl(tile) {
