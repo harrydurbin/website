@@ -154,38 +154,17 @@
     }
 
     .tile {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px;
-    border-radius: 10px;
-    background: #f8fafc;
-    border: 2px solid #cbd5e1;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    user-select: none;
-    flex-shrink: 0;
-    }
-
-    .half {
-    position: relative;
-    flex: 0 0 38px;
-    width: 38px;
-    height: 60px;
-    border-radius: 6px;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 4px;
-    }
-
-    .pip {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: #0f172a;
-    place-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--tile-bg);
+      color: var(--pip);
+      border: 2px solid var(--tile-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      user-select: none;
+      flex-shrink: 0;
     }
 
     .tile.playable {
@@ -208,17 +187,60 @@
       font-size: 0.75rem;
     }
 
+    .half {
+      position: relative;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 60px;
+      min-width: 38px;
+      min-height: 60px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      display: grid;
+      grid-template-columns: repeat(3, 12px);
+      grid-template-rows: repeat(3, 18px);
+      justify-content: center;
+      align-content: center;
+    }
+
     .divider {
       width: 2px;
       height: 46px;
       background: #94a3b8;
       border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .pip {
+      display: block;
+      width: 7px;
+      height: 7px;
+      min-width: 7px;
+      min-height: 7px;
+      border-radius: 999px;
+      background-color: var(--pip);
+      justify-self: center;
+      align-self: center;
     }
 
     .play-actions {
       display: inline-flex;
       flex-direction: column;
       gap: 3px;
+    }
+
+    .privacy-cover {
+      width: 100%;
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(11, 14, 23, 0.75);
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
@@ -246,6 +268,7 @@
       <span class="end-pill" id="boneyardPill">Boneyard: 0</span>
       <span class="end-pill" id="botCountPill">Opponent tiles: 0</span>
     </div>
+    <div id="opponentHand" class="hand-row" style="min-height: 82px;"></div>
     <div id="chain" class="chain"></div>
     <div id="scoreText" class="muted">Scores — You: 0 · Opponent: 0</div>
   </div>
@@ -253,14 +276,14 @@
   <div class="hand-card">
     <div class="group" style="justify-content: space-between;">
       <span id="handTitle" class="status-text">Your Hand</span>
-      <span class="muted">Click a highlighted tile (or Left/Right) to play</span>
+      <span id="handHint" class="muted">Click a highlighted tile (or Left/Right) to play</span>
     </div>
     <div id="hand" class="hand-row"></div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDxjcQZMXmmT2MSziNMQJmbfaIW-Mqu7RI",
@@ -288,16 +311,26 @@
     const rightEndPill = $("rightEndPill");
     const boneyardPill = $("boneyardPill");
     const botCountPill = $("botCountPill");
+    const opponentHandEl = $("opponentHand");
     const chainEl = $("chain");
     const scoreText = $("scoreText");
     const handTitle = $("handTitle");
+    const handHint = $("handHint");
     const handEl = $("hand");
 
     let roomKey = null;
     let db = null;
+    let myViewerId = null;
+    let mySeat = "p1"; // "p1" | "p2" | "spectator"
+    let isSynced = false;
     let applyingRemote = false;
+
     let scores = { p1: 0, p2: 0 };
-    let state = null;
+    let board = null;
+    let hands = { p1: [], p2: [] };
+    let localBoneyard = []; // Host-side only in synced mode; never written to Firebase
+    let pnpHandRevealed = false;
+    let lastPnpTurn = null;
 
     function createDeck() {
       const tiles = [];
@@ -315,27 +348,37 @@
     }
 
     function newRound() {
+      if (isSynced && mySeat !== "p1") return;
       const deck = createDeck();
-      state = {
-        mode: opponentSelect.value,
+      const p1 = deck.splice(0, 7);
+      const p2 = deck.splice(0, 7);
+      localBoneyard = deck;
+
+      board = {
+        mode: isSynced ? "p2p" : opponentSelect.value,
         chain: [],
-        p1: deck.splice(0, 7),
-        p2: deck.splice(0, 7),
-        boneyard: deck,
+        p1Count: p1.length,
+        p2Count: p2.length,
+        boneyardCount: deck.length,
         turn: "p1",
         passes: 0,
         winner: null,
         updatedAt: Date.now()
       };
-      persistState();
+      hands = { p1, p2 };
+      pnpHandRevealed = false;
+      lastPnpTurn = board.turn;
+
+      persistBoardAndHands(["p1", "p2"]);
       render();
+      maybeBotMove();
     }
 
     function getEnds() {
-      if (!state.chain.length) return { left: null, right: null };
+      if (!board || !board.chain || !board.chain.length) return { left: null, right: null };
       return {
-        left: state.chain[0].a,
-        right: state.chain[state.chain.length - 1].b
+        left: board.chain[0].a,
+        right: board.chain[board.chain.length - 1].b
       };
     }
 
@@ -347,9 +390,16 @@
       return false;
     }
 
+    function canPlayerAct(player) {
+      if (!board || board.winner || board.turn !== player) return false;
+      if (isSynced) return mySeat === player;
+      if (board.mode === "bot") return player === "p1";
+      return true;
+    }
+
     function playTile(player, tileId, side) {
-      if (!state || state.winner || state.turn !== player) return;
-      const hand = state[player];
+      if (!canPlayerAct(player)) return;
+      const hand = hands[player] || [];
       const idx = hand.findIndex((t) => t.id === tileId);
       if (idx === -1) return;
       const tile = hand[idx];
@@ -357,68 +407,95 @@
       const { left, right } = getEnds();
       let placed = { ...tile };
       if (left === null) {
-        state.chain.push(placed);
+        board.chain.push(placed);
       } else if (side === "left") {
         if (placed.b !== left) placed = { id: placed.id, a: placed.b, b: placed.a };
         if (placed.b !== left) return;
-        state.chain.unshift(placed);
+        board.chain.unshift(placed);
       } else if (side === "right") {
         if (placed.a !== right) placed = { id: placed.id, a: placed.b, b: placed.a };
         if (placed.a !== right) return;
-        state.chain.push(placed);
+        board.chain.push(placed);
       } else {
         return;
       }
 
       hand.splice(idx, 1);
-      state.passes = 0;
+      board.passes = 0;
+      board.p1Count = (hands.p1 || []).length;
+      board.p2Count = (hands.p2 || []).length;
 
       if (hand.length === 0) {
-        state.winner = player;
-        const pts = (player === "p1" ? state.p2 : state.p1).reduce((s, t) => s + t.a + t.b, 0);
-        scores[player] += pts;
+        board.winner = player;
+        const oppHand = hands[player === "p1" ? "p2" : "p1"] || [];
+        const pts = oppHand.reduce((s, t) => s + t.a + t.b, 0);
+        scores[player] = (scores[player] || 0) + pts;
       } else {
-        state.turn = player === "p1" ? "p2" : "p1";
+        board.turn = player === "p1" ? "p2" : "p1";
+        if (board.mode === "pnp") pnpHandRevealed = false;
       }
 
-      state.updatedAt = Date.now();
-      persistState();
+      board.updatedAt = Date.now();
+      persistBoardAndHands([player]);
       render();
       maybeBotMove();
     }
 
     function handlePass() {
-      if (!state || state.winner) return;
-      const player = state.turn;
-      const hasMove = state[player].some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
+      if (!board || board.winner) return;
+      const player = board.turn;
+      if (!canPlayerAct(player)) return;
+
+      const hand = hands[player] || [];
+      const hasMove = hand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
       if (hasMove) return;
 
-      if (state.boneyard.length > 0) {
-        state[player].push(state.boneyard.pop());
-        state.passes = 0;
-      } else {
-        state.passes += 1;
-        if (state.passes >= 2) {
-          const s1 = state.p1.reduce((acc, t) => acc + t.a + t.b, 0);
-          const s2 = state.p2.reduce((acc, t) => acc + t.a + t.b, 0);
-          state.winner = s1 <= s2 ? "p1" : "p2";
-          scores[state.winner] += Math.abs(s1 - s2);
-        } else {
-          state.turn = player === "p1" ? "p2" : "p1";
+      if (isSynced) {
+        if (mySeat !== "p1") return; // Host draws from private boneyard; extend with a draw request if needed
+        if (localBoneyard.length > 0) {
+          hand.push(localBoneyard.pop());
+          board.boneyardCount = localBoneyard.length;
+          board.p1Count = hands.p1.length;
+          board.p2Count = hands.p2.length;
+          board.passes = 0;
+          board.updatedAt = Date.now();
+          persistBoardAndHands([player]);
+          render();
+          return;
         }
+      } else if (localBoneyard.length > 0) {
+        hand.push(localBoneyard.pop());
+        board.boneyardCount = localBoneyard.length;
+        board.p1Count = hands.p1.length;
+        board.p2Count = hands.p2.length;
+        board.passes = 0;
+        board.updatedAt = Date.now();
+        render();
+        return;
       }
 
-      state.updatedAt = Date.now();
-      persistState();
+      board.passes = (board.passes || 0) + 1;
+      if (board.passes >= 2) {
+        const s1 = (hands.p1 || []).reduce((acc, t) => acc + t.a + t.b, 0);
+        const s2 = (hands.p2 || []).reduce((acc, t) => acc + t.a + t.b, 0);
+        board.winner = s1 <= s2 ? "p1" : "p2";
+        scores[board.winner] = (scores[board.winner] || 0) + Math.abs(s1 - s2);
+      } else {
+        board.turn = player === "p1" ? "p2" : "p1";
+        if (board.mode === "pnp") pnpHandRevealed = false;
+      }
+
+      board.updatedAt = Date.now();
+      persistBoardAndHands([]);
       render();
       maybeBotMove();
     }
 
     function maybeBotMove() {
-      if (!state || state.winner || state.mode !== "bot" || state.turn !== "p2") return;
+      if (!board || board.winner || isSynced || board.mode !== "bot" || board.turn !== "p2") return;
       setTimeout(() => {
-        if (!state || state.winner || state.mode !== "bot" || state.turn !== "p2") return;
-        const move = state.p2
+        if (!board || board.winner || isSynced || board.mode !== "bot" || board.turn !== "p2") return;
+        const move = (hands.p2 || [])
           .flatMap((t) => [
             canPlayOn(t, "left") ? { id: t.id, side: "left", weight: t.a + t.b } : null,
             canPlayOn(t, "right") ? { id: t.id, side: "right", weight: t.a + t.b } : null
@@ -435,63 +512,153 @@
     }
 
     function makeHalf(val) {
-    const half = document.createElement("div");
-    half.className = "half";
-    const cells = PIP_GRIDS[val] || [];
-    for (const idx of cells) {
+      const half = document.createElement("div");
+      half.className = "half";
+      const cells = PIP_GRIDS[val] || [];
+      for (const idx of cells) {
         const pip = document.createElement("span");
         pip.className = "pip";
-        pip.style.gridColumn = String((idx % 3) + 1);
-        pip.style.gridRow = String(Math.floor(idx / 3) + 1);
+        pip.style.gridColumn = `${(idx % 3) + 1} / span 1`;
+        pip.style.gridRow = `${Math.floor(idx / 3) + 1} / span 1`;
         half.appendChild(pip);
-    }
-    return half;
+      }
+      return half;
     }
 
     function makeTileEl(tile) {
       const el = document.createElement("div");
       el.className = "tile";
-      el.append(makeHalf(tile.a), Object.assign(document.createElement("div"), { className: "divider" }), makeHalf(tile.b));
+      const div = document.createElement("div");
+      div.className = "divider";
+      el.append(makeHalf(tile.a), div, makeHalf(tile.b));
       return el;
     }
 
+    function makeFaceDownTile() {
+      const el = document.createElement("div");
+      el.className = "tile face-down";
+      el.setAttribute("aria-label", "Hidden domino tile");
+      el.textContent = "DOM";
+      return el;
+    }
+
+    function renderFaceDownRow(targetEl, count) {
+      targetEl.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        targetEl.appendChild(makeFaceDownTile());
+      }
+    }
+
     function render() {
-      if (!state) return;
+      if (!board) return;
+      if (board.mode === "pnp" && lastPnpTurn !== board.turn) {
+        pnpHandRevealed = false;
+        lastPnpTurn = board.turn;
+      }
+
       const { left, right } = getEnds();
       leftEndPill.textContent = `Left end: ${left === null ? "Any" : left}`;
       rightEndPill.textContent = `Right end: ${right === null ? "Any" : right}`;
-      boneyardPill.textContent = `Boneyard: ${state.boneyard.length}`;
-      botCountPill.textContent = `Opponent tiles: ${state.p2.length}`;
-      scoreText.textContent = `Scores — You: ${scores.p1} · Opponent: ${scores.p2}`;
+      boneyardPill.textContent = `Boneyard: ${board.boneyardCount ?? 0}`;
 
-      if (state.winner) {
-        turnStatus.textContent = state.winner === "p1" ? "Player 1 wins the round!" : "Player 2 wins the round!";
-      } else if (state.mode === "bot") {
-        turnStatus.textContent = state.turn === "p1" ? "Your turn" : "Bot is thinking...";
+      const p1Count = isSynced ? (board.p1Count ?? hands.p1.length) : hands.p1.length;
+      const p2Count = isSynced ? (board.p2Count ?? hands.p2.length) : hands.p2.length;
+
+      if (isSynced) {
+        opponentSelect.disabled = mySeat !== "p1";
+        newGameBtn.disabled = mySeat !== "p1";
+        if (mySeat === "p1") {
+          botCountPill.textContent = `Player 2 tiles: ${p2Count}`;
+          scoreText.textContent = `Scores — You (P1): ${scores.p1 || 0} · Player 2: ${scores.p2 || 0}`;
+        } else if (mySeat === "p2") {
+          botCountPill.textContent = `Player 1 tiles: ${p1Count}`;
+          scoreText.textContent = `Scores — Player 1: ${scores.p1 || 0} · You (P2): ${scores.p2 || 0}`;
+        } else {
+          botCountPill.textContent = `P1: ${p1Count} · P2: ${p2Count}`;
+          scoreText.textContent = `Scores — P1: ${scores.p1 || 0} · P2: ${scores.p2 || 0}`;
+        }
       } else {
-        turnStatus.textContent = state.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
+        opponentSelect.disabled = false;
+        newGameBtn.disabled = false;
+        botCountPill.textContent = `Opponent tiles: ${p2Count}`;
+        scoreText.textContent = `Scores — You: ${scores.p1 || 0} · Opponent: ${scores.p2 || 0}`;
       }
 
+      if (board.winner) {
+        turnStatus.textContent = board.winner === "p1" ? "Player 1 wins the round!" : "Player 2 wins the round!";
+      } else if (isSynced) {
+        if (board.turn === mySeat) turnStatus.textContent = "Your turn";
+        else turnStatus.textContent = board.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
+      } else if (board.mode === "bot") {
+        turnStatus.textContent = board.turn === "p1" ? "Your turn" : "Bot is thinking...";
+      } else {
+        turnStatus.textContent = board.turn === "p1" ? "Player 1's turn" : "Player 2's turn";
+      }
+
+      // Always render opponent tiles face-down so neither player can peek
+      const oppCount = isSynced
+        ? (mySeat === "p2" ? p1Count : p2Count)
+        : p2Count;
+      renderFaceDownRow(opponentHandEl, oppCount);
+
       chainEl.innerHTML = "";
-      if (!state.chain.length) {
+      if (!board.chain || !board.chain.length) {
         const empty = document.createElement("span");
         empty.className = "muted";
         empty.textContent = "Table is empty — play any tile to start.";
         chainEl.appendChild(empty);
       } else {
-        state.chain.forEach((tile) => chainEl.appendChild(makeTileEl(tile)));
+        board.chain.forEach((tile) => chainEl.appendChild(makeTileEl(tile)));
       }
 
-      const activeHandPlayer = state.mode === "pnp" && state.turn === "p2" ? "p2" : "p1";
-      const activeHand = state[activeHandPlayer];
-      const isMyTurn = !state.winner && state.turn === activeHandPlayer;
+      handEl.innerHTML = "";
+
+      if (isSynced && mySeat === "spectator") {
+        handTitle.textContent = "Spectator View";
+        handHint.textContent = "Hands are hidden to keep the game fair";
+        passBtn.disabled = true;
+        renderFaceDownRow(handEl, p1Count);
+        return;
+      }
+
+      const activeHandPlayer = isSynced
+        ? mySeat
+        : (board.mode === "pnp" ? board.turn : "p1");
+
+      if (!isSynced && board.mode === "pnp" && !board.winner && !pnpHandRevealed) {
+        handTitle.textContent = `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand (Hidden)`;
+        handHint.textContent = "Pass the screen, then reveal your tiles";
+        passBtn.disabled = true;
+
+        const cover = document.createElement("div");
+        cover.className = "privacy-cover";
+        const msg = document.createElement("span");
+        msg.className = "muted";
+        msg.textContent = `Tiles hidden for Player ${activeHandPlayer === "p1" ? "1" : "2"}.`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-primary";
+        btn.textContent = "Reveal My Hand";
+        btn.addEventListener("click", () => {
+          pnpHandRevealed = true;
+          render();
+        });
+        cover.append(msg, btn);
+        handEl.appendChild(cover);
+        return;
+      }
+
+      const activeHand = hands[activeHandPlayer] || [];
+      const isMyTurn = canPlayerAct(activeHandPlayer);
       const hasAnyMove = activeHand.some((t) => canPlayOn(t, "left") || canPlayOn(t, "right"));
 
-      handTitle.textContent = state.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand";
-      passBtn.disabled = !isMyTurn || hasAnyMove;
-      passBtn.textContent = state.boneyard.length > 0 ? "Draw Tile" : "Pass Turn";
+      handTitle.textContent = isSynced
+        ? `Your Hand (${activeHandPlayer.toUpperCase()})`
+        : (board.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand");
+      handHint.textContent = "Click a highlighted tile (or Left/Right) to play";
+      passBtn.disabled = !isMyTurn || hasAnyMove || (isSynced && mySeat !== "p1" && (board.boneyardCount ?? 0) > 0);
+      passBtn.textContent = (board.boneyardCount ?? 0) > 0 ? "Draw Tile" : "Pass Turn";
 
-      handEl.innerHTML = "";
       activeHand.forEach((tile) => {
         const okL = isMyTurn && canPlayOn(tile, "left");
         const okR = isMyTurn && canPlayOn(tile, "right");
@@ -510,7 +677,7 @@
         }
         wrap.appendChild(tileEl);
 
-        if (okL && okR && state.chain.length > 0) {
+        if (okL && okR && board.chain.length > 0) {
           const actions = document.createElement("div");
           actions.className = "play-actions";
           const bL = document.createElement("button");
@@ -529,9 +696,26 @@
       });
     }
 
-    function persistState() {
-      if (!db || !roomKey || applyingRemote || !state) return;
-      set(ref(db, `rooms/${roomKey}/dominoes`), { state, scores }).catch(() => {});
+    function persistBoardAndHands(seatsToWrite) {
+      if (!db || !roomKey || !isSynced || applyingRemote || !board) return;
+      const updates = {
+        [`rooms/${roomKey}/dominoes/board`]: board,
+        [`rooms/${roomKey}/dominoes/scores`]: scores
+      };
+      for (const seat of seatsToWrite) {
+        if (seat === "p1" || seat === "p2") {
+          updates[`rooms/${roomKey}/dominoes/hands/${seat}`] = hands[seat] || [];
+        }
+      }
+      update(ref(db), updates).catch(() => {});
+    }
+
+    function resolveSeat(ctrl) {
+      if (!myViewerId) return "p1"; // Direct host view
+      if (ctrl && ctrl.viewerId === myViewerId) {
+        return ctrl.slot === 1 ? "p1" : "p2";
+      }
+      return "spectator";
     }
 
     function initRoomSync() {
@@ -544,30 +728,72 @@
       try {
         const fbApp = initializeApp(firebaseConfig, "dominoes-sync");
         db = getDatabase(fbApp);
-        syncBadge.textContent = "Synced to room";
-        onValue(ref(db, `rooms/${roomKey}/dominoes`), (snap) => {
-          const payload = snap.val();
-          if (!payload || !payload.state) return;
-          if (state && payload.state.updatedAt <= state.updatedAt) return;
+        isSynced = true;
+        syncBadge.textContent = "Synced · Seat P1";
+
+        const isHostParam = new URLSearchParams(window.location.search).get("host") === "true";
+        if (!isHostParam) {
+          myViewerId = sessionStorage.getItem("harrys_arcade_viewer_id") || null;
+          mySeat = "spectator";
+        }
+
+        onValue(ref(db, `rooms/${roomKey}/controller`), (snap) => {
+          const ctrl = snap.val();
+          if (myViewerId) {
+            mySeat = resolveSeat(ctrl);
+          } else {
+            mySeat = "p1";
+          }
+          syncBadge.textContent = `Synced · Seat ${mySeat.toUpperCase()}`;
+          render();
+        });
+
+        onValue(ref(db, `rooms/${roomKey}/dominoes/board`), (snap) => {
+          const remoteBoard = snap.val();
+          if (!remoteBoard) return;
+          if (board && remoteBoard.updatedAt && remoteBoard.updatedAt < board.updatedAt) return;
           applyingRemote = true;
-          state = payload.state;
-          scores = payload.scores || scores;
-          opponentSelect.value = state.mode || "bot";
+          board = { ...remoteBoard, chain: remoteBoard.chain || [] };
           applyingRemote = false;
           render();
-          maybeBotMove();
         });
+
+        onValue(ref(db, `rooms/${roomKey}/dominoes/scores`), (snap) => {
+          const s = snap.val();
+          if (s) {
+            scores = { p1: s.p1 || 0, p2: s.p2 || 0 };
+            render();
+          }
+        });
+
+        if (mySeat !== "spectator") {
+          onValue(ref(db, `rooms/${roomKey}/dominoes/hands/${mySeat}`), (snap) => {
+            const tileList = snap.val();
+            hands[mySeat] = Array.isArray(tileList) ? tileList : [];
+            render();
+          });
+        }
+
+        // Remove legacy shared state node if present
+        remove(ref(db, `rooms/${roomKey}/dominoes/state`)).catch(() => {});
       } catch (_) {
+        isSynced = false;
         syncBadge.textContent = "Local table";
       }
     }
 
-    opponentSelect.addEventListener("change", newRound);
+    opponentSelect.addEventListener("change", () => {
+      if (!isSynced) newRound();
+    });
     newGameBtn.addEventListener("click", newRound);
     passBtn.addEventListener("click", handlePass);
 
     initRoomSync();
-    newRound();
+    if (!isSynced || mySeat === "p1") {
+      newRound();
+    } else {
+      render();
+    }
   </script>
 </body>
 </html>

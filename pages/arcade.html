@@ -1254,6 +1254,12 @@
 
         // Visitor state
         const myViewerId = `v_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
+        try { sessionStorage.setItem("harrys_arcade_viewer_id", myViewerId); } catch (_) {}
+        const src = mode === "host" ? `${DOMINOES_URL}?host=true` : DOMINOES_URL;
+        if (!dominoesFrame.getAttribute("src")) {
+        dominoesFrame.setAttribute("src", src);
+        }
+        
         let visitorRegistered = false;
         let visitorUnsubs = [];
         let visitorRoomUnsubs = [];
