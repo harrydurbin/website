@@ -913,7 +913,7 @@
     <main id="workspace" class="workspace hidden">
         <section class="stage-column">
             <div id="screenWrap" class="screen-wrap">
-                <div id="coreBadge" class="screen-badge hidden">SNES / NES</div>
+                <div id="coreBadge" class="screen-badge hidden">SNES / NES / SMS / GEN</div>
                 <div id="liveBadge" class="live-badge hidden"><span class="dot online"></span>LIVE</div>
                 <div id="canvasHolder"></div>
                 <video id="guestGameVideo" class="hidden" autoplay playsinline></video>
@@ -941,9 +941,9 @@
                 <div id="romOverlay" class="screen-overlay">
                     <div class="drop-hint">
                         <h2>Load Default ROM</h2>
-                        <p>Drop your <strong>.sfc</strong>, <strong>.smc</strong>, or <strong>.nes</strong> file here once. Your browser remembers it locally for future sessions — nothing is uploaded to the server or Firebase.</p>
+                        <p>Drop your <strong>.sfc</strong>, <strong>.smc</strong>, <strong>.nes</strong>, <strong>.sms</strong>, <strong>.md</strong>, <strong>.gen</strong>, <strong>.smd</strong>, or <strong>.bin</strong> file here once. Your browser remembers it locally for future sessions — nothing is uploaded to the server or Firebase.</p>
                         <button id="pickRomOverlayBtn" type="button" class="btn-primary">Choose ROM File</button>
-                        <p style="font-size:0.78rem;margin-top:4px;">Supports SNES (<code>snes9x</code>) &amp; NES (<code>fceumm</code>). Keyboard or USB/Bluetooth gamepads work automatically.</p>
+                        <p style="font-size:0.78rem;margin-top:4px;">Supports SNES (<code>snes9x</code>), NES (<code>fceumm</code>), Master System &amp; Genesis (<code>genesis_plus_gx</code>). Keyboard or USB/Bluetooth gamepads work automatically.</p>
                     </div>
                     <p id="romStatusMsg" style="color:var(--accent);font-size:0.85rem;"></p>
                 </div>
@@ -1029,7 +1029,7 @@
         </aside>
     </main>
 
-    <input id="romFileInput" type="file" accept=".sfc,.smc,.nes,.zip" class="hidden" />
+    <input id="romFileInput" type="file" accept=".sfc,.smc,.nes,.sms,.md,.gen,.smd,.bin,.zip" class="hidden" />
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1591,23 +1591,35 @@
             } catch (_) {}
         }
 
-        function detectCore(filename) {
-            const lower = (filename || "").toLowerCase();
-            if (lower.endsWith(".sfc") || lower.endsWith(".smc")) return { core: "snes9x", label: "SNES" };
-            if (lower.endsWith(".nes")) return { core: "fceumm", label: "NES" };
-            return null;
+       function detectCore(filename) {
+        const lower = (filename || "").toLowerCase();
+        if (lower.endsWith(".sfc") || lower.endsWith(".smc")) {
+            return { core: "snes9x", label: "SNES" };
         }
+        if (lower.endsWith(".nes")) {
+            return { core: "fceumm", label: "NES" };
+        }
+        if (lower.endsWith(".sms")) {
+            return { core: "genesis_plus_gx", label: "Master System" };
+        }
+        if (lower.endsWith(".md") || lower.endsWith(".gen") || lower.endsWith(".smd") || lower.endsWith(".bin")) {
+            return { core: "genesis_plus_gx", label: "Genesis" };
+        }
+        return null;
+    }
 
-        function askCoreIfZip(filename) {
-            const choice = window.prompt(
-                `Loaded "${filename}".\nWhich console is this ZIP game for? Type SNES or NES:`,
-                "SNES"
-            );
-            if (!choice) return null;
-            return choice.trim().toLowerCase().startsWith("n")
-                ? { core: "fceumm", label: "NES" }
-                : { core: "snes9x", label: "SNES" };
-        }
+    function askCoreIfZip(filename) {
+        const choice = window.prompt(
+            `Loaded "${filename}".\nWhich console is this ZIP game for? Type SNES, NES, SMS, or GEN:`,
+            "SNES"
+        );
+        if (!choice) return null;
+        const val = choice.trim().toLowerCase();
+        if (val.startsWith("n")) return { core: "fceumm", label: "NES" };
+        if (val.startsWith("sm") || val.includes("master")) return { core: "genesis_plus_gx", label: "Master System" };
+        if (val.startsWith("g") || val.includes("mega")) return { core: "genesis_plus_gx", label: "Genesis" };
+        return { core: "snes9x", label: "SNES" };
+    }
 
         function releaseAllRemoteButtons() {
             if (!currentEmu) {
@@ -1861,7 +1873,7 @@
                 info = askCoreIfZip(file.name);
             }
             if (!info) {
-                romStatusMsg.textContent = "Please choose a .sfc, .smc, or .nes file (or .zip).";
+                romStatusMsg.textContent = "Please choose a .sfc, .smc, .nes, .sms, .md, .gen, .smd, or .bin file (or .zip).";
                 return;
             }
 
