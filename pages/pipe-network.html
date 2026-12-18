@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydraulic Pipe Network &amp; Fire-Flow Solver</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Orbitron"', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            paper: '#F4F1EA',
+            cream: '#EAE5D9',
+            ink: '#141413',
+            charcoal: '#57544D',
+            alertRed: '#C60C30',
+            waterBlue: '#00A1DE',
+          },
+        },
+      },
+    };
+  </script>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --paper: #F4F1EA;
+      --cream: #EAE5D9;
+      --ink: #141413;
+      --charcoal: #57544D;
+      --alert-red: #C60C30;
+      --water-blue: #00A1DE;
+    }
+
+    * { border-radius: 0px !important; }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    .archival-card {
+      background-color: var(--cream);
+      border: 1.5px solid var(--ink);
+    }
+
+    .archival-paper-box {
+      background-color: var(--paper);
+      border: 1.5px solid var(--ink);
+    }
+
+    .archival-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 1.5px solid var(--ink);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .archival-btn:hover { background-color: var(--ink); color: var(--paper); }
+    .archival-btn.active,
+    .archival-btn-primary { background-color: var(--ink); color: var(--paper); }
+    .archival-btn-primary:hover { background-color: #2c2b29; }
+    .archival-btn-danger { border-color: var(--alert-red); color: var(--alert-red); }
+    .archival-btn-danger:hover,
+    .archival-btn-danger.active { background-color: var(--alert-red); color: #ffffff; }
+
+    .archival-input,
+    .archival-select {
+      width: 100%;
+      padding: 0.45rem 0.65rem;
+      border: 1.5px solid var(--ink);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .archival-input:focus,
+    .archival-select:focus { box-shadow: 0 0 0 2px var(--ink); }
+
+    input[type='range'].archival-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--ink);
+      outline: none;
+    }
+    input[type='range'].archival-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+    input[type='range'].archival-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+
+    /* Leaflet archival styling */
+    .leaflet-control-zoom { border: 1.5px solid var(--ink) !important; box-shadow: none !important; }
+    .leaflet-control-zoom a {
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      border-bottom: 1.5px solid var(--ink) !important;
+    }
+    .leaflet-control-zoom a:hover { background: var(--ink) !important; color: var(--paper) !important; }
+    .leaflet-tooltip {
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      border: 1.5px solid var(--ink) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 11px !important;
+      padding: 4px 8px !important;
+      box-shadow: 3px 3px 0px rgba(20, 20, 19, 0.35) !important;
+    }
+
+    .node-marker-junction {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      border: 2px solid #141413;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .node-marker-reservoir {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 24px;
+      background: #00A1DE;
+      color: #ffffff;
+      border: 2px solid #141413;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .pump-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1.5px solid #141413;
+      white-space: nowrap;
+      box-shadow: 2px 2px 0px rgba(20, 20, 19, 0.35);
+    }
+    .flow-label {
+      background: rgba(244, 241, 234, 0.92);
+      border: 1px solid #141413;
+      padding: 1px 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color: #141413;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body class="selection:bg-[#141413] selection:text-[#F4F1EA]">
+
+  <!-- 1. STICKY NAVIGATION BAR -->
+  <header class="sticky top-0 z-50 bg-[#F4F1EA] border-b-[1.5px] border-[#141413]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="../index.html" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase">
+          <span>&larr;</span><span>Portfolio</span>
+        </a>
+        <a href="#overview" class="font-orbitron text-sm sm:text-base font-bold uppercase text-[#141413]">
+          PIPE NETWORK SOLVER
+        </a>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-0.5">
+        <a href="#overview" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Overview</a>
+        <a href="#map-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Map Solver</a>
+        <a href="#optimizer-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Optimizer</a>
+        <a href="#fireflow-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Fire-Flow</a>
+        <a href="#charts-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Curves</a>
+        <a href="#calculations-section" class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase text-[#141413] hover:bg-[#141413] hover:text-[#F4F1EA] shrink-0">Calculations</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="overview" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-14">
+
+    <!-- 2. MASTHEAD & 4-CARD KPI LEDGER -->
+    <section class="space-y-6">
+      <div class="archival-card p-6 sm:p-10 space-y-4">
+        <div class="inline-block px-2.5 py-1 bg-[#141413] text-[#F4F1EA] font-mono text-[11px] font-semibold uppercase tracking-widest">
+          Geospatial Water Hydraulics &middot; Global Gradient Algorithm
+        </div>
+
+        <h1 class="font-orbitron text-2xl sm:text-4xl lg:text-5xl font-extrabold uppercase leading-tight text-[#141413]">
+          Real-World Pipe Network &amp; Fire-Flow Solver
+        </h1>
+
+        <p class="text-sm sm:text-base text-[#57544D] max-w-3xl leading-relaxed">
+          An interactive geospatial hydraulic solver built on the <strong class="text-[#141413]">EPANET-style Global Gradient Algorithm</strong> with Hazen-Williams friction loss and parabolic booster pumps. Drag nodes directly on a real-world street map to auto-compute pipe lengths via Haversine geometry, run <strong class="text-[#141413]">AWWA / NFPA fire-flow compliance audits</strong>, and optimize commercial pipe diameters for minimum capital cost.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="#map-section" class="archival-btn archival-btn-primary px-5 py-2.5 text-xs font-orbitron uppercase">Open Map Solver</a>
+          <a href="#optimizer-section" class="archival-btn px-5 py-2.5 text-xs font-orbitron uppercase">Auto-Size Pipes</a>
+          <a href="#fireflow-section" class="archival-btn px-5 py-2.5 text-xs font-orbitron uppercase">Fire-Flow Audit</a>
+          <a href="#calculations-section" class="archival-btn px-5 py-2.5 text-xs font-orbitron uppercase">Equations &amp; Math</a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">System Demand</div>
+          <div id="kpiDemand" class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">0 L/s</div>
+          <p id="kpiDemandSub" class="text-xs text-[#57544D] mt-2">Baseline municipal draw</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Pump Power</div>
+          <div id="kpiPumpPower" class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#00A1DE] mt-2">0.0 kW</div>
+          <p id="kpiPumpSub" class="text-xs text-[#57544D] mt-2">Hydraulic output across active pumps</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Max Pipe Velocity</div>
+          <div id="kpiMaxV" class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">0.00 m/s</div>
+          <p class="text-xs text-[#57544D] mt-2">Design limit &le; 2.50 m/s</p>
+        </div>
+
+        <div class="archival-card p-5 sm:p-6 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-orbitron text-[11px] font-bold uppercase text-[#57544D]">Min Residual P</span>
+            <span id="kpiPressBadge" class="px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px] font-bold uppercase">PASS</span>
+          </div>
+          <div id="kpiMinP" class="font-orbitron text-3xl sm:text-4xl font-extrabold text-[#141413] mt-2">0.0 m</div>
+          <p id="kpiMinPSub" class="text-xs text-[#57544D] mt-2">Threshold: &ge; 14.0 m (20 psi)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE REAL-WORLD MAP SOLVER -->
+    <section id="map-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 01 &middot; Real-World Map Mode</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Geospatial Network Builder &amp; Live Solver
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="presetChicago" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase">Chicago Loop Grid</button>
+          <button type="button" id="presetSantiago" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase">Santiago Booster</button>
+          <button type="button" data-tile="light" class="tile-switch archival-btn active px-3 py-1.5 text-xs font-mono uppercase">Light Map</button>
+          <button type="button" data-tile="dark" class="tile-switch archival-btn px-3 py-1.5 text-xs font-mono uppercase">Dark Map</button>
+          <button type="button" id="clearBtn" class="archival-btn archival-btn-danger px-3 py-1.5 text-xs font-mono uppercase">Clear</button>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="archival-paper-box p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="archival-btn active px-3 py-1.5 text-xs font-mono uppercase" data-mode="select">&#8598; Select / Drag</button>
+          <button type="button" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase" data-mode="junction">+ Junction</button>
+          <button type="button" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase" data-mode="reservoir">+ Reservoir</button>
+          <button type="button" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase" data-mode="pipe">&mdash; Pipe</button>
+          <button type="button" class="archival-btn px-3 py-1.5 text-xs font-mono uppercase" data-mode="pump">&#9678; Pump</button>
+          <button type="button" class="archival-btn archival-btn-danger px-3 py-1.5 text-xs font-mono uppercase" data-mode="delete">&times; Delete</button>
+        </div>
+
+        <div id="solverStatus" class="px-3 py-1 bg-[#141413] text-[#F4F1EA] font-mono text-xs font-bold uppercase">
+          CONVERGED
+        </div>
+      </div>
+
+      <!-- Map + Inspector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#57544D]">
+            <span id="mapHint">Click any node or pipe to inspect; drag nodes to auto-update geographic pipe lengths.</span>
+            <span id="activeFireBanner" class="hidden px-2.5 py-0.5 bg-[#C60C30] text-white font-bold uppercase">FIRE FLOW ACTIVE</span>
+          </div>
+
+          <div class="border-[1.5px] border-[#141413]">
+            <div id="hydMap" class="w-full h-[480px] sm:h-[520px] z-10"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-[#57544D]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-1.5 bg-[#00A1DE]"></span> &lt; 0.6 m/s</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-1.5 bg-[#141413]"></span> 0.6 &ndash; 1.8 m/s (Optimal)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-1.5 bg-[#B45309]"></span> 1.8 &ndash; 2.5 m/s</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-1.5 bg-[#C60C30]"></span> &gt; 2.5 m/s / Low Pressure</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-[#00A1DE] border border-[#141413]"></span> Reservoir / Pump</span>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-4 archival-paper-box p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[#141413]">
+            <h3 id="inspectorTitle" class="font-orbitron text-base font-bold uppercase text-[#141413]">Inspector</h3>
+            <span id="inspectorBadge" class="px-2 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px] font-bold uppercase">READY</span>
+          </div>
+          <div id="inspectorBody" class="text-sm text-[#57544D] leading-relaxed">
+            Click a reservoir, junction, pipe, or pump on the map to inspect its hydraulic properties and solved results.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. AUTO-SIZING PIPE OPTIMIZER -->
+    <section id="optimizer-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 02 &middot; Capital Cost Minimization</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Auto-Sizing Pipe Diameter Optimizer
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnOptimize" class="archival-btn archival-btn-primary px-4 py-2 text-xs font-orbitron uppercase">
+            Optimize Diameters
+          </button>
+          <button type="button" id="btnRevertOpt" class="hidden archival-btn px-4 py-2 text-xs font-mono uppercase">
+            Revert Before
+          </button>
+        </div>
+      </div>
+
+      <p class="text-sm text-[#57544D] leading-relaxed max-w-4xl">
+        Searches standard ductile-iron commercial diameters (<code class="font-mono text-[#141413]">100, 150, 200, 250, 300, 350, 400 mm</code>) using actual geographic pipe lengths to find the lowest-cost sizing that keeps all velocities &le; <strong class="text-[#141413]">2.5 m/s</strong> and all junction pressures &ge; your residual threshold (including any active fire flow).
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="archival-paper-box p-4">
+          <div class="font-mono text-[10px] font-bold uppercase text-[#57544D]">Current Network Pipe Cost</div>
+          <div id="optCurrentCost" class="font-orbitron text-2xl font-extrabold text-[#141413] mt-1">$0</div>
+          <div id="optTotalLen" class="font-mono text-[11px] text-[#57544D] mt-1">0 m total pipe length</div>
+        </div>
+        <div class="archival-paper-box p-4">
+          <div class="font-mono text-[10px] font-bold uppercase text-[#57544D]">Before Optimization</div>
+          <div id="optBeforeCost" class="font-orbitron text-2xl font-extrabold text-[#57544D] mt-1">--</div>
+          <div id="optBeforeMeta" class="font-mono text-[11px] text-[#57544D] mt-1">Run optimizer to compare</div>
+        </div>
+        <div class="archival-paper-box p-4">
+          <div class="font-mono text-[10px] font-bold uppercase text-[#57544D]">Cost Delta / Status</div>
+          <div id="optSavings" class="font-orbitron text-2xl font-extrabold text-[#00A1DE] mt-1">--</div>
+          <div id="optStatusMsg" class="font-mono text-[11px] text-[#57544D] mt-1">Ready</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FIRE-FLOW SCENARIO TESTING & COMPLIANCE AUDIT -->
+    <section id="fireflow-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b-[1.5px] border-[#141413]">
+        <div>
+          <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 03 &middot; Emergency Hydraulics</div>
+          <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+            Fire-Flow Scenario Testing &amp; Compliance Audit
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-ff-preset="32" class="ff-preset archival-btn px-3 py-1.5 text-xs font-mono uppercase">Residential (32 L/s)</button>
+          <button type="button" data-ff-preset="95" class="ff-preset archival-btn active px-3 py-1.5 text-xs font-mono uppercase">Commercial (95 L/s)</button>
+          <button type="button" data-ff-preset="158" class="ff-preset archival-btn px-3 py-1.5 text-xs font-mono uppercase">Industrial (158 L/s)</button>
+        </div>
+      </div>
+
+      <div class="archival-paper-box p-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+          <div class="md:col-span-4 space-y-1.5">
+            <label for="fireNodeSelect" class="block font-orbitron text-[10px] font-bold uppercase text-[#141413]">
+              Active Fire Hydrant Junction
+            </label>
+            <select id="fireNodeSelect" class="archival-select">
+              <option value="">None (Baseline Normal Flow)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4 space-y-2">
+            <div class="flex justify-between font-mono text-xs">
+              <label for="fireFlowSlider" class="font-semibold text-[#141413]">Fire Demand</label>
+              <span id="fireFlowReadout" class="font-bold text-[#C60C30]">95 L/s (1,506 GPM)</span>
+            </div>
+            <input id="fireFlowSlider" type="range" min="10" max="220" step="1" value="95" class="archival-slider" />
+          </div>
+
+          <div class="md:col-span-2 space-y-1.5">
+            <label for="minPressInput" class="block font-orbitron text-[10px] font-bold uppercase text-[#141413]">
+              Min Residual (m)
+            </label>
+            <input id="minPressInput" type="number" min="5" max="40" step="0.5" value="14.0" class="archival-input text-right" />
+          </div>
+
+          <div class="md:col-span-2">
+            <button type="button" id="btnClearFire" class="archival-btn w-full py-2 text-xs font-mono uppercase">
+              Stop Fire
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">
+            Automated Junction-by-Junction Compliance Ledger
+          </div>
+          <button type="button" id="btnRunAudit" class="archival-btn archival-btn-primary px-4 py-2 text-xs font-mono uppercase">
+            Recompute Full Audit
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border-[1.5px] border-[#141413] bg-[#F4F1EA]">
+          <table class="w-full text-left border-collapse font-mono text-xs">
+            <thead>
+              <tr class="bg-[#141413] text-[#F4F1EA] uppercase text-[11px]">
+                <th class="px-4 py-3">Junction</th>
+                <th class="px-4 py-3 text-right">Baseline P (m)</th>
+                <th class="px-4 py-3 text-right">Hydrant P Under Fire (m)</th>
+                <th class="px-4 py-3 text-right">Worst System P (m)</th>
+                <th class="px-4 py-3 text-right">Available Fire Flow (L/s)</th>
+                <th class="px-4 py-3 text-center">Status</th>
+                <th class="px-4 py-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="fireAuditBody" class="divide-y divide-[#141413]/25 text-[#141413]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. DIAGNOSTIC CHARTS -->
+    <section id="charts-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="pb-4 border-b-[1.5px] border-[#141413]">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 04 &middot; Diagnostic Plots</div>
+        <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+          Junction Pressure Profile &amp; Pump Operating Curve
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="archival-paper-box p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-orbitron text-xs font-bold uppercase text-[#141413]">Junction Residual Pressures</span>
+            <span class="font-mono text-[11px] text-[#57544D]">Red = below threshold</span>
+          </div>
+          <div class="relative w-full h-[280px]">
+            <canvas id="pressureChart"></canvas>
+          </div>
+        </div>
+
+        <div class="archival-paper-box p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="pumpChartTitle" class="font-orbitron text-xs font-bold uppercase text-[#141413]">Pump Characteristic Curve</span>
+            <span id="pumpOpReadout" class="font-mono text-[11px] font-bold text-[#C60C30]">--</span>
+          </div>
+          <div class="relative w-full h-[280px]">
+            <canvas id="pumpChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. GOVERNING EQUATIONS & LIVE WORKED CALCULATIONS -->
+    <section id="calculations-section" class="scroll-mt-24 archival-card p-6 sm:p-8 space-y-6">
+      <div class="pb-4 border-b-[1.5px] border-[#141413]">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#57544D]">Section 05 &middot; Engineering Verification</div>
+        <h2 class="font-orbitron text-xl sm:text-2xl font-bold uppercase text-[#141413] mt-1">
+          Governing Equations &amp; Live Worked Calculations
+        </h2>
+      </div>
+
+      <!-- Part 1: Governing Equations -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">1. Geographic Length (Haversine)</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            L = 2 R<sub>earth</sub> &middot; atan2(&radic;a, &radic;(1&minus;a))
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Computes real-world pipe length <code class="font-mono text-[#141413]">L</code> (m) from node coordinates using <code class="font-mono text-[#141413]">R<sub>earth</sub> = 6,371,000 m</code>.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">2. Hazen-Williams Head Loss</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            R = 10.67 L / (C<sup>1.852</sup> D<sup>4.8704</sup>)<br />
+            h<sub>f</sub> = R &middot; |Q|<sup>0.852</sup> &middot; Q
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Friction head loss <code class="font-mono text-[#141413]">h<sub>f</sub></code> (m) for pressurized mains with diameter <code class="font-mono text-[#141413]">D</code> (m), roughness <code class="font-mono text-[#141413]">C</code>, and flow <code class="font-mono text-[#141413]">Q</code> (m&sup3;/s).
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">3. Pipe Flow Velocity</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            v = |Q| / (&pi; D&sup2; / 4)
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Cross-sectional velocity (m/s). Checked against the <code class="font-mono text-[#141413]">2.50 m/s</code> design scour and surge limit.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">4. Parabolic Pump &amp; Power</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            H<sub>p</sub> = H<sub>0</sub> &minus; a Q&sup2;, &nbsp; a = (H<sub>0</sub>&minus;H<sub>d</sub>)/Q<sub>d</sub>&sup2;<br />
+            P<sub>kW</sub> = (9.81 &middot; Q &middot; H<sub>p</sub>) / &eta;
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Pump head gain <code class="font-mono text-[#141413]">H<sub>p</sub></code> (m) declining from shutoff head <code class="font-mono text-[#141413]">H<sub>0</sub></code>, with electrical power at <code class="font-mono text-[#141413]">&eta; = 0.75</code>.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">5. Global Gradient Update</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            g<sub>k</sub> = 1.852 R |Q|<sup>0.852</sup><br />
+            Q<sup>new</sup> = Q + (H<sub>1</sub> &minus; H<sub>2</sub> &minus; h<sub>f</sub>) / g<sub>k</sub>
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Newton-Raphson iteration solving mass and energy balance simultaneously until <code class="font-mono text-[#141413]">&Delta;Q &lt; 10<sup>&minus;6</sup> m&sup3;/s</code>.
+          </p>
+        </div>
+
+        <div class="archival-paper-box p-4 space-y-2">
+          <div class="font-orbitron text-xs font-bold uppercase text-[#141413]">6. Pressure &amp; Pipe Cost</div>
+          <div class="p-2 bg-[#EAE5D9] border border-[#141413] font-mono text-[11px] text-[#141413]">
+            P<sub>m</sub> = H &minus; z, &nbsp; P<sub>psi</sub> = 1.422 P<sub>m</sub><br />
+            Cost = &Sigma; (L<sub>k</sub> &middot; c(D<sub>k</sub>))
+          </div>
+          <p class="text-xs text-[#57544D] leading-relaxed">
+            Residual service pressure above elevation <code class="font-mono text-[#141413]">z</code> (m) and total ductile-iron capital cost.
+          </p>
+        </div>
+      </div>
+
+      <!-- Part 2: Live Worked Calculations -->
+      <div class="archival-paper-box p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[#141413]">
+          <h3 class="font-orbitron text-sm sm:text-base font-bold uppercase text-[#141413]">
+            Live Worked Example (Click Any Pipe or Pump on Map to Inspect Its Math)
+          </h3>
+          <span id="calcTargetBadge" class="px-2.5 py-0.5 bg-[#141413] text-[#F4F1EA] font-mono text-[10px] font-bold uppercase">
+            PIPE P1 &middot; PUMP PMP1
+          </span>
+        </div>
+
+        <div id="liveCalcContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4 font-mono text-xs text-[#141413]"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t-[1.5px] border-[#141413] bg-[#EAE5D9] mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-[#57544D]">
+      <span class="font-orbitron font-bold text-[#141413] uppercase">Real-World Pipe Network &amp; Fire-Flow Solver</span>
+      <a href="../index.html" class="text-[#141413] font-semibold hover:underline">harrisondurbin.site</a>
+    </div>
+  </footer>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      // Commercial Ductile Iron Pipe Catalog (diameter mm -> installed cost $/m)
+      const PIPE_CATALOG = [
+        { d: 100, cost: 140 },
+        { d: 150, cost: 210 },
+        { d: 200, cost: 295 },
+        { d: 250, cost: 390 },
+        { d: 300, cost: 500 },
+        { d: 350, cost: 630 },
+        { d: 400, cost: 780 },
+      ];
+
+      function pipeUnitCost(diaMm) {
+        let best = PIPE_CATALOG[0];
+        for (const item of PIPE_CATALOG) {
+          if (Math.abs(item.d - diaMm) < Math.abs(best.d - diaMm)) best = item;
+        }
+        return best.cost;
+      }
+
+      function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return Math.max(15, Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))));
+      }
+
+      // Network State
+      let nodes = [];
+      let links = []; // type: 'pipe' | 'pump'
+      let nextNodeId = 1;
+      let nextLinkId = 1;
+      let mode = 'select';
+      let selected = null; // { type: 'node' | 'link', id }
+      let linkStartNode = null;
+      let activeFireNodeId = null;
+      let fireFlowRate = 95;
+      let minResidualP = 14.0;
+      let beforeOptSnapshot = null;
+
+      // =======================================================================
+      // LEAFLET MAP SETUP (Keyless Esri Light & Dark Basemaps)
+      // =======================================================================
+      const map = L.map('hydMap', { center: [41.8825, -87.632], zoom: 15 });
+      const BASEMAPS = {
+        light: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }),
+        ]),
+        dark: L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }),
+        ]),
+      };
+      let activeBasemap = 'light';
+      BASEMAPS[activeBasemap].addTo(map);
+
+      const linkLayer = L.layerGroup().addTo(map);
+      const nodeLayer = L.layerGroup().addTo(map);
+
+      // =======================================================================
+      // GLOBAL GRADIENT ALGORITHM (PIPES + PARABOLIC PUMPS)
+      // =======================================================================
+      function solveLinearSystem(A, b) {
+        const n = b.length;
+        const M = A.map((row, i) => [...row, b[i]]);
+        for (let col = 0; col < n; col++) {
+          let pivot = col;
+          for (let row = col + 1; row < n; row++) {
+            if (Math.abs(M[row][col]) > Math.abs(M[pivot][col])) pivot = row;
+          }
+          if (Math.abs(M[pivot][col]) < 1e-13) return null;
+          [M[col], M[pivot]] = [M[pivot], M[col]];
+          const div = M[col][col];
+          for (let j = col; j <= n; j++) M[col][j] /= div;
+          for (let row = 0; row < n; row++) {
+            if (row === col) continue;
+            const factor = M[row][col];
+            for (let j = col; j <= n; j++) M[row][j] -= factor * M[col][j];
+          }
+        }
+        return M.map(row => row[n]);
+      }
+
+      function runHydraulicSolver(nodeList, linkList, extraDemandMap = new Map()) {
+        const reservoirs = nodeList.filter(n => n.type === 'reservoir');
+        const junctions = nodeList.filter(n => n.type === 'junction');
+        const activeLinks = linkList.filter(l => l.type === 'pipe' || (l.type === 'pump' && l.on));
+
+        if (!reservoirs.length || !junctions.length || !activeLinks.length) {
+          return { ok: false, reason: !reservoirs.length ? 'Need 1+ Reservoir' : 'Add Junctions & Links', iter: 0, heads: new Map(), flows: new Map() };
+        }
+
+        const jIndex = new Map(junctions.map((n, i) => [n.id, i]));
+        const nodeMap = new Map(nodeList.map(n => [n.id, n]));
+        const N = 1.852;
+
+        const R = activeLinks.map(l => {
+          if (l.type === 'pump') return 0;
+          const Dm = Math.max(l.diameter, 25) / 1000;
+          return (10.67 * Math.max(l.length, 1)) / (Math.pow(Math.max(l.roughness, 20), N) * Math.pow(Dm, 4.8704));
+        });
+
+        let Q = activeLinks.map(l => l.type === 'pump' ? (l.designQ / 1000) * 0.6 : 0.015);
+        let H = new Array(junctions.length).fill(reservoirs[0].fixedHead);
+        let converged = false;
+        let iter = 0;
+
+        for (iter = 1; iter <= 50; iter++) {
+          const M = Array.from({ length: junctions.length }, () => new Array(junctions.length).fill(0));
+          const b = junctions.map(j => -((j.demand + (extraDemandMap.get(j.id) || 0)) / 1000));
+          const g = new Array(activeLinks.length);
+          const hf = new Array(activeLinks.length);
+
+          for (let k = 0; k < activeLinks.length; k++) {
+            const l = activeLinks[k];
+            const n1 = nodeMap.get(l.from);
+            const n2 = nodeMap.get(l.to);
+            if (l.type === 'pipe') {
+              const absQ = Math.abs(Q[k]);
+              g[k] = Math.max(N * R[k] * Math.pow(absQ, N - 1), 1e-5);
+              hf[k] = R[k] * Math.pow(absQ, N - 1) * Q[k];
+            } else {
+              const Qd = Math.max(l.designQ / 1000, 0.005);
+              const a = Math.max((l.shutoffH - l.designH) / (Qd * Qd), 1);
+              if (Q[k] >= 0) {
+                hf[k] = a * Q[k] * Q[k] - l.shutoffH;
+                g[k] = Math.max(2 * a * Q[k], 1e-3);
+              } else {
+                hf[k] = -l.shutoffH + 1e5 * Q[k];
+                g[k] = 1e5;
+              }
+            }
+
+            const invG = 1 / g[k];
+            const ck = Q[k] - hf[k] * invG;
+            const i1 = jIndex.has(n1.id) ? jIndex.get(n1.id) : -1;
+            const i2 = jIndex.has(n2.id) ? jIndex.get(n2.id) : -1;
+
+            if (i1 >= 0) {
+              M[i1][i1] += invG;
+              b[i1] -= ck;
+              if (i2 >= 0) M[i1][i2] -= invG;
+              else b[i1] += invG * n2.fixedHead;
+            }
+            if (i2 >= 0) {
+              M[i2][i2] += invG;
+              b[i2] += ck;
+              if (i1 >= 0) M[i2][i1] -= invG;
+              else b[i2] += invG * n1.fixedHead;
+            }
+          }
+
+          const nextH = solveLinearSystem(M, b);
+          if (!nextH) return { ok: false, reason: 'Disconnected Node', iter, heads: new Map(), flows: new Map() };
+          H = nextH;
+
+          let maxDiff = 0;
+          for (let k = 0; k < activeLinks.length; k++) {
+            const l = activeLinks[k];
+            const n1 = nodeMap.get(l.from);
+            const n2 = nodeMap.get(l.to);
+            const H1 = jIndex.has(n1.id) ? H[jIndex.get(n1.id)] : n1.fixedHead;
+            const H2 = jIndex.has(n2.id) ? H[jIndex.get(n2.id)] : n2.fixedHead;
+            const newQ = Q[k] + (H1 - H2 - hf[k]) / g[k];
+            maxDiff = Math.max(maxDiff, Math.abs(newQ - Q[k]));
+            Q[k] = newQ;
+          }
+          if (maxDiff < 1e-6) { converged = true; break; }
+        }
+
+        const heads = new Map();
+        reservoirs.forEach(r => heads.set(r.id, r.fixedHead));
+        junctions.forEach((j, i) => heads.set(j.id, H[i]));
+
+        const flows = new Map();
+        activeLinks.forEach((l, k) => {
+          const qLs = Q[k] * 1000;
+          if (l.type === 'pipe') {
+            const Dm = l.diameter / 1000;
+            const area = Math.PI * Dm * Dm / 4;
+            flows.set(l.id, {
+              flow: qLs,
+              velocity: Math.abs(Q[k]) / area,
+              headloss: R[k] * Math.pow(Math.abs(Q[k]), N),
+            });
+          } else {
+            const Qd = Math.max(l.designQ / 1000, 0.005);
+            const a = Math.max((l.shutoffH - l.designH) / (Qd * Qd), 1);
+            const qPos = Math.max(0, Q[k]);
+            const headGain = Math.max(0, l.shutoffH - a * qPos * qPos);
+            flows.set(l.id, {
+              flow: qPos * 1000,
+              headGain,
+              powerKw: (9.81 * qPos * headGain) / 0.75,
+            });
+          }
+        });
+
+        return { ok: converged, reason: converged ? `Converged (${iter} iter)` : 'Max Iter', iter, heads, flows };
+      }
+
+      function syncGeoPipeLengths() {
+        const nodeMap = new Map(nodes.map(n => [n.id, n]));
+        links.forEach(l => {
+          if (l.type === 'pipe') {
+            const n1 = nodeMap.get(l.from), n2 = nodeMap.get(l.to);
+            if (n1 && n2) l.length = haversineMeters(n1.lat, n1.lng, n2.lat, n2.lng);
+          }
+        });
+      }
+
+      function solveAndRefresh(runAudit = false) {
+        syncGeoPipeLengths();
+        const extra = new Map();
+        if (activeFireNodeId) extra.set(activeFireNodeId, fireFlowRate);
+
+        const res = runHydraulicSolver(nodes, links, extra);
+        const statusEl = document.getElementById('solverStatus');
+        statusEl.textContent = res.reason.toUpperCase();
+        statusEl.style.backgroundColor = res.ok ? '#141413' : '#C60C30';
+
+        nodes.forEach(n => {
+          n.head = res.heads.has(n.id) ? res.heads.get(n.id) : (n.type === 'reservoir' ? n.fixedHead : NaN);
+          n.pressure = n.type === 'reservoir' ? 0 : (Number.isFinite(n.head) ? n.head - n.elevation : NaN);
+        });
+
+        links.forEach(l => {
+          const f = res.flows.get(l.id);
+          if (l.type === 'pipe') {
+            l.flow = f ? f.flow : 0;
+            l.velocity = f ? f.velocity : 0;
+            l.headloss = f ? f.headloss : 0;
+          } else {
+            l.flow = f ? f.flow : 0;
+            l.headGain = f ? f.headGain : 0;
+            l.powerKw = f ? f.powerKw : 0;
+          }
+        });
+
+        updateKPIs();
+        updateOptimizerCostReadout();
+        renderMapLayers();
+        renderInspector();
+        updateCharts();
+        renderLiveCalculations();
+        if (runAudit) renderFireAudit();
+      }
+
+      function updateKPIs() {
+        const baseDemand = nodes.filter(n => n.type === 'junction').reduce((s, n) => s + n.demand, 0);
+        const totalDemand = baseDemand + (activeFireNodeId ? fireFlowRate : 0);
+        const totalPumpKw = links.filter(l => l.type === 'pump' && l.on).reduce((s, l) => s + (l.powerKw || 0), 0);
+        const maxV = links.filter(l => l.type === 'pipe').reduce((m, l) => Math.max(m, l.velocity || 0), 0);
+        const pressures = nodes.filter(n => n.type === 'junction' && Number.isFinite(n.pressure)).map(n => n.pressure);
+        const minP = pressures.length ? Math.min(...pressures) : 0;
+
+        document.getElementById('kpiDemand').textContent = `${totalDemand.toFixed(0)} L/s`;
+        document.getElementById('kpiDemandSub').textContent = activeFireNodeId
+          ? `Includes +${fireFlowRate} L/s fire flow`
+          : 'Baseline municipal draw';
+        document.getElementById('kpiPumpPower').textContent = `${totalPumpKw.toFixed(1)} kW`;
+        document.getElementById('kpiMaxV').textContent = `${maxV.toFixed(2)} m/s`;
+        document.getElementById('kpiMaxV').style.color = maxV > 2.5 ? '#C60C30' : '#141413';
+
+        const minPEl = document.getElementById('kpiMinP');
+        const badgeEl = document.getElementById('kpiPressBadge');
+        minPEl.textContent = `${minP.toFixed(1)} m`;
+        const failing = pressures.length > 0 && minP < minResidualP;
+        minPEl.style.color = failing ? '#C60C30' : '#141413';
+        badgeEl.textContent = failing ? 'LOW P' : 'PASS';
+        badgeEl.style.backgroundColor = failing ? '#C60C30' : '#141413';
+        document.getElementById('kpiMinPSub').textContent = `Threshold: >= ${minResidualP.toFixed(1)} m (${(minResidualP * 1.422).toFixed(0)} psi)`;
+        document.getElementById('activeFireBanner').classList.toggle('hidden', !activeFireNodeId);
+      }
+
+      // =======================================================================
+      // MAP RENDERING & INTERACTION
+      // =======================================================================
+      function velocityColor(v) {
+        if (v < 0.6) return '#00A1DE';
+        if (v < 1.8) return '#141413';
+        if (v < 2.5) return '#B45309';
+        return '#C60C30';
+      }
+
+      function renderMapLayers() {
+        linkLayer.clearLayers();
+        nodeLayer.clearLayers();
+        const nodeMap = new Map(nodes.map(n => [n.id, n]));
+
+        links.forEach(l => {
+          const n1 = nodeMap.get(l.from), n2 = nodeMap.get(l.to);
+          if (!n1 || !n2) return;
+          const isSel = selected && selected.type === 'link' && selected.id === l.id;
+          const midLat = (n1.lat + n2.lat) / 2;
+          const midLng = (n1.lng + n2.lng) / 2;
+
+          if (l.type === 'pipe') {
+            const col = velocityColor(l.velocity || 0);
+            const poly = L.polyline([[n1.lat, n1.lng], [n2.lat, n2.lng]], {
+              color: isSel ? '#C60C30' : col,
+              weight: isSel ? 7 : Math.max(3, Math.min(7, l.diameter / 55)),
+              opacity: 0.92,
+            }).addTo(linkLayer);
+
+            poly.bindTooltip(`${l.label}: ${Math.abs(l.flow || 0).toFixed(1)} L/s | ${(l.velocity || 0).toFixed(2)} m/s | ${l.diameter}mm (${l.length}m)`);
+            poly.on('click', (e) => {
+              L.DomEvent.stopPropagation(e);
+              if (mode === 'delete') {
+                links = links.filter(x => x.id !== l.id);
+                selected = null;
+                solveAndRefresh(true);
+              } else {
+                selected = { type: 'link', id: l.id };
+                renderMapLayers();
+                renderInspector();
+                renderLiveCalculations();
+              }
+            });
+
+            L.marker([midLat, midLng], {
+              interactive: false,
+              icon: L.divIcon({
+                className: '',
+                html: `<div class="flow-label">${Math.abs(l.flow || 0).toFixed(0)} L/s</div>`,
+                iconSize: [54, 16],
+                iconAnchor: [27, 8],
+              }),
+            }).addTo(linkLayer);
+          } else {
+            const poly = L.polyline([[n1.lat, n1.lng], [n2.lat, n2.lng]], {
+              color: l.on ? '#00A1DE' : '#57544D',
+              weight: isSel ? 7 : 5,
+              dashArray: l.on ? null : '6 6',
+            }).addTo(linkLayer);
+
+            const badge = L.marker([midLat, midLng], {
+              icon: L.divIcon({
+                className: '',
+                html: `<div class="pump-badge" style="background:${l.on ? '#00A1DE' : '#EAE5D9'};color:${l.on ? '#fff' : '#141413'};">${l.label} ${l.on ? 'ON' : 'OFF'}</div>`,
+                iconSize: [64, 20],
+                iconAnchor: [32, 10],
+              }),
+            }).addTo(linkLayer);
+
+            const onPumpClick = (e) => {
+              L.DomEvent.stopPropagation(e);
+              if (mode === 'delete') {
+                links = links.filter(x => x.id !== l.id);
+                selected = null;
+                solveAndRefresh(true);
+              } else {
+                selected = { type: 'link', id: l.id };
+                renderMapLayers();
+                renderInspector();
+                updateCharts();
+                renderLiveCalculations();
+              }
+            };
+            poly.on('click', onPumpClick);
+            badge.on('click', onPumpClick);
+          }
+        });
+
+        nodes.forEach(n => {
+          const isSel = (selected && selected.type === 'node' && selected.id === n.id) || (linkStartNode && linkStartNode.id === n.id);
+          const isFire = activeFireNodeId === n.id;
+          const lowP = n.type === 'junction' && Number.isFinite(n.pressure) && n.pressure < minResidualP;
+
+          let html;
+          if (n.type === 'reservoir') {
+            html = `<div class="node-marker-reservoir" style="outline:${isSel ? '3px solid #C60C30' : 'none'};">${n.label}</div>`;
+          } else {
+            const bg = isFire ? '#C60C30' : (lowP ? '#C60C30' : (isSel ? '#141413' : '#F4F1EA'));
+            const fg = (isFire || lowP || isSel) ? '#ffffff' : '#141413';
+            html = `<div class="node-marker-junction" style="background:${bg};color:${fg};outline:${isFire ? '3px dashed #C60C30' : 'none'};">${n.label}</div>`;
+          }
+
+          const marker = L.marker([n.lat, n.lng], {
+            draggable: mode === 'select',
+            icon: L.divIcon({
+              className: '',
+              html,
+              iconSize: n.type === 'reservoir' ? [30, 24] : [26, 26],
+              iconAnchor: n.type === 'reservoir' ? [15, 12] : [13, 13],
+            }),
+          }).addTo(nodeLayer);
+
+          const tip = n.type === 'reservoir'
+            ? `${n.label} (Reservoir) | Head: ${n.fixedHead} m`
+            : `${n.label} | P: ${Number.isFinite(n.pressure) ? n.pressure.toFixed(1) + ' m' : '--'} | Dem: ${n.demand} L/s`;
+          marker.bindTooltip(tip, { direction: 'top', offset: [0, -12] });
+
+          marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            n.lat = +pos.lat.toFixed(6);
+            n.lng = +pos.lng.toFixed(6);
+            solveAndRefresh(true);
+          });
+
+          marker.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            if (mode === 'select') {
+              selected = { type: 'node', id: n.id };
+              renderMapLayers();
+              renderInspector();
+            } else if (mode === 'pipe' || mode === 'pump') {
+              if (!linkStartNode) {
+                linkStartNode = n;
+                renderMapLayers();
+              } else if (linkStartNode.id !== n.id) {
+                const exists = links.some(l => (l.from === linkStartNode.id && l.to === n.id) || (l.from === n.id && l.to === linkStartNode.id));
+                if (!exists) {
+                  const newLink = mode === 'pipe'
+                    ? { id: nextLinkId++, label: `P${links.filter(x => x.type === 'pipe').length + 1}`, type: 'pipe', from: linkStartNode.id, to: n.id, length: haversineMeters(linkStartNode.lat, linkStartNode.lng, n.lat, n.lng), diameter: 200, roughness: 130 }
+                    : { id: nextLinkId++, label: `PMP${links.filter(x => x.type === 'pump').length + 1}`, type: 'pump', from: linkStartNode.id, to: n.id, on: true, shutoffH: 48, designH: 36, designQ: 120 };
+                  links.push(newLink);
+                  selected = { type: 'link', id: newLink.id };
+                  solveAndRefresh(true);
+                }
+                linkStartNode = null;
+              }
+            } else if (mode === 'delete') {
+              nodes = nodes.filter(x => x.id !== n.id);
+              links = links.filter(l => l.from !== n.id && l.to !== n.id);
+              if (activeFireNodeId === n.id) activeFireNodeId = null;
+              selected = null;
+              populateFireDropdown();
+              solveAndRefresh(true);
+            }
+          });
+        });
+      }
+
+      map.on('click', (e) => {
+        if (mode === 'junction') {
+          const n = { id: nextNodeId++, label: `J${nodes.filter(x => x.type === 'junction').length + 1}`, type: 'junction', lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), elevation: 15, demand: 20 };
+          nodes.push(n);
+          selected = { type: 'node', id: n.id };
+          populateFireDropdown();
+          solveAndRefresh(true);
+        } else if (mode === 'reservoir') {
+          const n = { id: nextNodeId++, label: `R${nodes.filter(x => x.type === 'reservoir').length + 1}`, type: 'reservoir', lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), fixedHead: 45 };
+          nodes.push(n);
+          selected = { type: 'node', id: n.id };
+          solveAndRefresh(true);
+        }
+      });
+
+      // =======================================================================
+      // INSPECTOR PANEL
+      // =======================================================================
+      function renderInspector() {
+        const title = document.getElementById('inspectorTitle');
+        const badge = document.getElementById('inspectorBadge');
+        const body = document.getElementById('inspectorBody');
+
+        if (!selected) {
+          title.textContent = 'Inspector';
+          badge.textContent = 'READY';
+          body.innerHTML = 'Click a reservoir, junction, pipe, or pump on the map to edit its properties and inspect solved values.';
+          return;
+        }
+
+        if (selected.type === 'node') {
+          const n = nodes.find(x => x.id === selected.id);
+          if (!n) return;
+          title.textContent = `${n.type === 'reservoir' ? 'Reservoir' : 'Junction'} ${n.label}`;
+          badge.textContent = n.type.toUpperCase();
+
+          if (n.type === 'reservoir') {
+            body.innerHTML = `
+              <div class="space-y-3">
+                <div class="space-y-1">
+                  <label class="block font-mono text-[11px] uppercase text-[#57544D]">Fixed Total Head (m)</label>
+                  <input id="inpHead" type="number" step="1" value="${n.fixedHead}" class="archival-input text-right" />
+                </div>
+                <div class="font-mono text-[11px] text-[#57544D] pt-2 border-t border-[#141413]/20">
+                  Coords: ${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}
+                </div>
+              </div>`;
+            document.getElementById('inpHead').addEventListener('input', e => { n.fixedHead = parseFloat(e.target.value) || 0; solveAndRefresh(true); });
+          } else {
+            body.innerHTML = `
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase text-[#57544D]">Elevation (m)</label>
+                    <input id="inpElev" type="number" step="1" value="${n.elevation}" class="archival-input text-right mt-1" />
+                  </div>
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase text-[#57544D]">Demand (L/s)</label>
+                    <input id="inpDem" type="number" step="1" value="${n.demand}" class="archival-input text-right mt-1" />
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-[#141413]/20 space-y-1.5 font-mono text-xs">
+                  <div class="flex justify-between"><span class="text-[#57544D]">Hydraulic Head (HGL)</span><strong>${Number.isFinite(n.head) ? n.head.toFixed(2) + ' m' : '--'}</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Residual Pressure</span><strong class="${n.pressure < minResidualP ? 'text-[#C60C30]' : ''}">${Number.isFinite(n.pressure) ? n.pressure.toFixed(2) + ' m' : '--'}</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Pressure (psi)</span><strong>${Number.isFinite(n.pressure) ? (n.pressure * 1.422).toFixed(1) + ' psi' : '--'}</strong></div>
+                </div>
+                <button id="btnSetFireHere" type="button" class="archival-btn archival-btn-danger w-full py-2 text-xs font-mono uppercase">
+                  ${activeFireNodeId === n.id ? 'Stop Fire at ' + n.label : 'Test Fire Flow at ' + n.label}
+                </button>
+              </div>`;
+            document.getElementById('inpElev').addEventListener('input', e => { n.elevation = parseFloat(e.target.value) || 0; solveAndRefresh(true); });
+            document.getElementById('inpDem').addEventListener('input', e => { n.demand = parseFloat(e.target.value) || 0; solveAndRefresh(true); });
+            document.getElementById('btnSetFireHere').addEventListener('click', () => {
+              activeFireNodeId = activeFireNodeId === n.id ? null : n.id;
+              document.getElementById('fireNodeSelect').value = activeFireNodeId ? String(activeFireNodeId) : '';
+              solveAndRefresh(false);
+            });
+          }
+        } else {
+          const l = links.find(x => x.id === selected.id);
+          if (!l) return;
+          title.textContent = `${l.type === 'pump' ? 'Booster Pump' : 'Pipe'} ${l.label}`;
+          badge.textContent = l.type.toUpperCase();
+
+          if (l.type === 'pipe') {
+            const cost = Math.round(l.length * pipeUnitCost(l.diameter));
+            body.innerHTML = `
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase text-[#57544D]">Diameter (mm)</label>
+                    <select id="inpDia" class="archival-select mt-1">
+                      ${PIPE_CATALOG.map(c => `<option value="${c.d}" ${c.d === l.diameter ? 'selected' : ''}>${c.d} mm ($${c.cost}/m)</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase text-[#57544D]">Hazen-Williams C</label>
+                    <input id="inpC" type="number" min="60" max="150" step="5" value="${l.roughness}" class="archival-input text-right mt-1" />
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-[#141413]/20 space-y-1.5 font-mono text-xs">
+                  <div class="flex justify-between"><span class="text-[#57544D]">Geo Length (Auto)</span><strong>${l.length} m</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Flow Rate (Q)</span><strong>${Math.abs(l.flow || 0).toFixed(1)} L/s</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Velocity (v)</span><strong class="${l.velocity > 2.5 ? 'text-[#C60C30]' : ''}">${(l.velocity || 0).toFixed(2)} m/s</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Head Loss (hf)</span><strong>${(l.headloss || 0).toFixed(2)} m</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Est. Pipe Cost</span><strong>$${cost.toLocaleString()}</strong></div>
+                </div>
+              </div>`;
+            document.getElementById('inpDia').addEventListener('change', e => { l.diameter = parseInt(e.target.value, 10); solveAndRefresh(true); });
+            document.getElementById('inpC').addEventListener('input', e => { l.roughness = Math.max(50, parseFloat(e.target.value) || 100); solveAndRefresh(true); });
+          } else {
+            body.innerHTML = `
+              <div class="space-y-3">
+                <button id="btnTogglePump" type="button" class="archival-btn ${l.on ? 'archival-btn-primary' : ''} w-full py-2 text-xs font-mono uppercase">
+                  Pump Status: ${l.on ? 'ON (Click to Stop)' : 'OFF (Click to Start)'}
+                </button>
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block font-mono text-[9px] uppercase text-[#57544D]">Shutoff H0 (m)</label>
+                    <input id="inpH0" type="number" step="1" value="${l.shutoffH}" class="archival-input text-right mt-1" />
+                  </div>
+                  <div>
+                    <label class="block font-mono text-[9px] uppercase text-[#57544D]">Design Hd (m)</label>
+                    <input id="inpHd" type="number" step="1" value="${l.designH}" class="archival-input text-right mt-1" />
+                  </div>
+                  <div>
+                    <label class="block font-mono text-[9px] uppercase text-[#57544D]">Design Qd (L/s)</label>
+                    <input id="inpQd" type="number" step="5" value="${l.designQ}" class="archival-input text-right mt-1" />
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-[#141413]/20 space-y-1.5 font-mono text-xs">
+                  <div class="flex justify-between"><span class="text-[#57544D]">Operating Flow</span><strong>${(l.flow || 0).toFixed(1)} L/s</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Head Added (Hp)</span><strong>${(l.headGain || 0).toFixed(2)} m</strong></div>
+                  <div class="flex justify-between"><span class="text-[#57544D]">Power (75% eff)</span><strong>${(l.powerKw || 0).toFixed(1)} kW</strong></div>
+                </div>
+              </div>`;
+            document.getElementById('btnTogglePump').addEventListener('click', () => { l.on = !l.on; solveAndRefresh(true); });
+            document.getElementById('inpH0').addEventListener('input', e => { l.shutoffH = Math.max(5, parseFloat(e.target.value) || 10); solveAndRefresh(true); });
+            document.getElementById('inpHd').addEventListener('input', e => { l.designH = Math.max(1, parseFloat(e.target.value) || 5); solveAndRefresh(true); });
+            document.getElementById('inpQd').addEventListener('input', e => { l.designQ = Math.max(10, parseFloat(e.target.value) || 20); solveAndRefresh(true); });
+          }
+        }
+      }
+
+      // =======================================================================
+      // AUTO-SIZING PIPE OPTIMIZER
+      // =======================================================================
+      function computeNetworkCost(linkList) {
+        let cost = 0, len = 0;
+        linkList.filter(l => l.type === 'pipe').forEach(p => {
+          cost += p.length * pipeUnitCost(p.diameter);
+          len += p.length;
+        });
+        return { cost: Math.round(cost), len: Math.round(len) };
+      }
+
+      function updateOptimizerCostReadout() {
+        const { cost, len } = computeNetworkCost(links);
+        document.getElementById('optCurrentCost').textContent = `$${cost.toLocaleString()}`;
+        document.getElementById('optTotalLen').textContent = `${len.toLocaleString()} m total pipe length`;
+      }
+
+      function runPipeOptimizer() {
+        const pipeLinks = links.filter(l => l.type === 'pipe');
+        if (!pipeLinks.length) return;
+
+        syncGeoPipeLengths();
+        const before = computeNetworkCost(links);
+        beforeOptSnapshot = new Map(pipeLinks.map(p => [p.id, p.diameter]));
+
+        const extra = new Map();
+        if (activeFireNodeId) extra.set(activeFireNodeId, fireFlowRate);
+
+        const sizes = PIPE_CATALOG.map(c => c.d);
+        pipeLinks.forEach(p => { p.diameter = sizes[0]; });
+
+        const checkFeasible = (res) => {
+          if (!res.ok) return { ok: false, worstV: null, worstHf: null };
+          let maxV = 0, worstV = null, maxHf = 0, worstHf = null;
+          pipeLinks.forEach(p => {
+            const f = res.flows.get(p.id);
+            if (!f) return;
+            if (f.velocity > maxV && p.diameter < sizes[sizes.length - 1]) { maxV = f.velocity; worstV = p; }
+            if (f.headloss > maxHf && p.diameter < sizes[sizes.length - 1]) { maxHf = f.headloss; worstHf = p; }
+          });
+          const minP = Math.min(...nodes.filter(n => n.type === 'junction').map(n => (res.heads.get(n.id) ?? -999) - n.elevation));
+          return { ok: maxV <= 2.5 && minP >= minResidualP, maxV, minP, worstV, worstHf };
+        };
+
+        let lastCheck = null;
+        for (let step = 0; step < 50; step++) {
+          const res = runHydraulicSolver(nodes, links, extra);
+          lastCheck = checkFeasible(res);
+          if (lastCheck.ok) break;
+          const target = lastCheck.maxV > 2.5 ? lastCheck.worstV : lastCheck.worstHf;
+          if (!target) break;
+          const idx = sizes.indexOf(target.diameter);
+          if (idx < sizes.length - 1) target.diameter = sizes[idx + 1];
+          else break;
+        }
+
+        const after = computeNetworkCost(links);
+        const delta = before.cost - after.cost;
+        document.getElementById('optBeforeCost').textContent = `$${before.cost.toLocaleString()}`;
+        document.getElementById('optBeforeMeta').textContent = activeFireNodeId ? 'Sized under active fire flow' : 'Sized under baseline flow';
+        document.getElementById('optSavings').textContent = delta >= 0 ? `-$${delta.toLocaleString()}` : `+$${Math.abs(delta).toLocaleString()}`;
+        document.getElementById('optSavings').style.color = delta >= 0 ? '#00A1DE' : '#C60C30';
+        document.getElementById('optStatusMsg').textContent = lastCheck && lastCheck.ok ? 'All velocity & pressure limits met' : 'Max diameter (400mm) reached';
+        document.getElementById('btnRevertOpt').classList.remove('hidden');
+
+        solveAndRefresh(true);
+      }
+
+      document.getElementById('btnOptimize').addEventListener('click', runPipeOptimizer);
+      document.getElementById('btnRevertOpt').addEventListener('click', () => {
+        if (!beforeOptSnapshot) return;
+        links.forEach(l => { if (beforeOptSnapshot.has(l.id)) l.diameter = beforeOptSnapshot.get(l.id); });
+        document.getElementById('btnRevertOpt').classList.add('hidden');
+        document.getElementById('optStatusMsg').textContent = 'Reverted to previous diameters';
+        solveAndRefresh(true);
+      });
+
+      // =======================================================================
+      // FIRE-FLOW SCENARIO & COMPLIANCE AUDIT
+      // =======================================================================
+      function populateFireDropdown() {
+        const sel = document.getElementById('fireNodeSelect');
+        sel.innerHTML = '<option value="">None (Baseline Normal Flow)</option>';
+        nodes.filter(n => n.type === 'junction').forEach(j => {
+          const opt = document.createElement('option');
+          opt.value = String(j.id);
+          opt.textContent = `${j.label} (Elev: ${j.elevation}m, Base Dem: ${j.demand} L/s)`;
+          sel.appendChild(opt);
+        });
+        if (activeFireNodeId) sel.value = String(activeFireNodeId);
+      }
+
+      function computeAvailableFireFlow(jId) {
+        let lo = 0, hi = 260;
+        for (let i = 0; i < 10; i++) {
+          const mid = (lo + hi) / 2;
+          const res = runHydraulicSolver(nodes, links, new Map([[jId, mid]]));
+          const minP = res.ok
+            ? Math.min(...nodes.filter(n => n.type === 'junction').map(n => (res.heads.get(n.id) ?? -999) - n.elevation))
+            : -999;
+          if (minP >= minResidualP) lo = mid;
+          else hi = mid;
+        }
+        return Math.round(lo);
+      }
+
+      function renderFireAudit() {
+        const tbody = document.getElementById('fireAuditBody');
+        const junctions = nodes.filter(n => n.type === 'junction');
+        if (!junctions.length) { tbody.innerHTML = ''; return; }
+
+        const baseRes = runHydraulicSolver(nodes, links, new Map());
+        tbody.innerHTML = junctions.map(j => {
+          const baseP = baseRes.ok ? (baseRes.heads.get(j.id) - j.elevation) : NaN;
+          const fireRes = runHydraulicSolver(nodes, links, new Map([[j.id, fireFlowRate]]));
+          const fireP = fireRes.ok ? (fireRes.heads.get(j.id) - j.elevation) : NaN;
+          const worstP = fireRes.ok
+            ? Math.min(...junctions.map(n => (fireRes.heads.get(n.id) ?? -999) - n.elevation))
+            : NaN;
+          const avail = computeAvailableFireFlow(j.id);
+          const pass = Number.isFinite(worstP) && worstP >= minResidualP;
+
+          return `
+            <tr class="${activeFireNodeId === j.id ? 'bg-[#EAE5D9] font-semibold' : 'hover:bg-[#EAE5D9]/60'}">
+              <td class="px-4 py-3 font-bold">${j.label}</td>
+              <td class="px-4 py-3 text-right">${Number.isFinite(baseP) ? baseP.toFixed(1) : '--'}</td>
+              <td class="px-4 py-3 text-right ${fireP < minResidualP ? 'text-[#C60C30] font-bold' : ''}">${Number.isFinite(fireP) ? fireP.toFixed(1) : '--'}</td>
+              <td class="px-4 py-3 text-right ${!pass ? 'text-[#C60C30] font-bold' : ''}">${Number.isFinite(worstP) ? worstP.toFixed(1) : '--'}</td>
+              <td class="px-4 py-3 text-right font-bold">${avail} L/s</td>
+              <td class="px-4 py-3 text-center">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase ${pass ? 'bg-[#141413] text-[#F4F1EA]' : 'bg-[#C60C30] text-white'}">${pass ? 'PASS' : 'FAIL'}</span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <button type="button" data-sim-fire="${j.id}" class="archival-btn px-2.5 py-1 text-[10px] uppercase">[ SIMULATE ]</button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-sim-fire]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeFireNodeId = parseInt(btn.getAttribute('data-sim-fire'), 10);
+            document.getElementById('fireNodeSelect').value = String(activeFireNodeId);
+            solveAndRefresh(false);
+            document.getElementById('map-section').scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+      }
+
+      // =======================================================================
+      // CHARTS (JUNCTION PRESSURE PROFILE + PUMP CURVE)
+      // =======================================================================
+      const pressureChart = new Chart(document.getElementById('pressureChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: [], datasets: [{ label: 'Pressure (m)', data: [], backgroundColor: [], borderColor: '#141413', borderWidth: 1.5 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#141413', font: { family: 'JetBrains Mono', size: 11 } } },
+            y: { beginAtZero: true, grid: { color: 'rgba(20,20,19,0.12)' }, ticks: { color: '#141413', font: { family: 'JetBrains Mono', size: 11 } } },
+          },
+        },
+      });
+
+      const pumpChart = new Chart(document.getElementById('pumpChart').getContext('2d'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: 'Pump Curve', data: [], showLine: true, borderColor: '#141413', borderWidth: 2, pointRadius: 0 },
+            { label: 'Operating Point', data: [], backgroundColor: '#C60C30', borderColor: '#141413', borderWidth: 1.5, pointRadius: 7 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { title: { display: true, text: 'FLOW (L/s)', font: { family: 'Orbitron', size: 10 } }, beginAtZero: true, ticks: { color: '#141413', font: { family: 'JetBrains Mono', size: 10 } } },
+            y: { title: { display: true, text: 'HEAD GAIN (m)', font: { family: 'Orbitron', size: 10 } }, beginAtZero: true, ticks: { color: '#141413', font: { family: 'JetBrains Mono', size: 10 } } },
+          },
+        },
+      });
+
+      function updateCharts() {
+        const junctions = nodes.filter(n => n.type === 'junction');
+        pressureChart.data.labels = junctions.map(j => j.label);
+        pressureChart.data.datasets[0].data = junctions.map(j => Number.isFinite(j.pressure) ? +j.pressure.toFixed(1) : 0);
+        pressureChart.data.datasets[0].backgroundColor = junctions.map(j => (j.pressure < minResidualP ? '#C60C30' : '#00A1DE'));
+        pressureChart.update();
+
+        const selPump = (selected && selected.type === 'link') ? links.find(l => l.id === selected.id && l.type === 'pump') : null;
+        const pump = selPump || links.find(l => l.type === 'pump');
+        if (!pump) {
+          document.getElementById('pumpChartTitle').textContent = 'Pump Characteristic Curve (No Pump)';
+          document.getElementById('pumpOpReadout').textContent = '--';
+          pumpChart.data.datasets[0].data = [];
+          pumpChart.data.datasets[1].data = [];
+          pumpChart.update();
+          return;
+        }
+
+        const Qd = Math.max(pump.designQ, 10);
+        const a = Math.max((pump.shutoffH - pump.designH) / (Qd * Qd), 1e-6);
+        const qMax = Math.sqrt(pump.shutoffH / a);
+        const curvePts = [];
+        for (let i = 0; i <= 24; i++) {
+          const q = (qMax * i) / 24;
+          curvePts.push({ x: +q.toFixed(1), y: +Math.max(0, pump.shutoffH - a * q * q).toFixed(2) });
+        }
+        document.getElementById('pumpChartTitle').textContent = `Pump ${pump.label} Curve (${pump.on ? 'ON' : 'OFF'})`;
+        document.getElementById('pumpOpReadout').textContent = pump.on
+          ? `Op: ${(pump.flow || 0).toFixed(1)} L/s @ ${(pump.headGain || 0).toFixed(1)} m`
+          : 'PUMP OFF';
+        pumpChart.data.datasets[0].data = curvePts;
+        pumpChart.data.datasets[1].data = pump.on ? [{ x: +(pump.flow || 0).toFixed(1), y: +(pump.headGain || 0).toFixed(2) }] : [];
+        pumpChart.update();
+      }
+
+      // =======================================================================
+      // LIVE WORKED CALCULATIONS PANEL
+      // =======================================================================
+      function renderLiveCalculations() {
+        const container = document.getElementById('liveCalcContainer');
+        const badge = document.getElementById('calcTargetBadge');
+        if (!container) return;
+
+        const nodeMap = new Map(nodes.map(n => [n.id, n]));
+        const selPipe = (selected && selected.type === 'link') ? links.find(l => l.id === selected.id && l.type === 'pipe') : null;
+        const pipe = selPipe || links.find(l => l.type === 'pipe');
+        const selPump = (selected && selected.type === 'link') ? links.find(l => l.id === selected.id && l.type === 'pump') : null;
+        const pump = selPump || links.find(l => l.type === 'pump');
+
+        badge.textContent = `${pipe ? 'PIPE ' + pipe.label : 'NO PIPE'}${pump ? ' · PUMP ' + pump.label : ''}`;
+
+        let html = '';
+
+        if (pipe) {
+          const n1 = nodeMap.get(pipe.from);
+          const n2 = nodeMap.get(pipe.to);
+          const Dm = pipe.diameter / 1000;
+          const Qm3 = Math.abs(pipe.flow || 0) / 1000;
+          const R = (10.67 * pipe.length) / (Math.pow(pipe.roughness, 1.852) * Math.pow(Dm, 4.8704));
+          const area = (Math.PI * Dm * Dm) / 4;
+          const g = 1.852 * R * Math.pow(Math.max(Qm3, 1e-6), 0.852);
+          const unitCost = pipeUnitCost(pipe.diameter);
+          const pipeCost = Math.round(pipe.length * unitCost);
+
+          html += `
+            <div class="p-4 bg-[#EAE5D9] border border-[#141413] space-y-2">
+              <div class="font-orbitron text-[11px] font-bold uppercase text-[#141413]">Step A &middot; Pipe ${pipe.label} (${n1 ? n1.label : '?'} &rarr; ${n2 ? n2.label : '?'})</div>
+              <div><strong>Length (Haversine):</strong> L = ${pipe.length} m</div>
+              <div><strong>Resistance (R):</strong> 10.67 &times; ${pipe.length} / (${pipe.roughness}<sup>1.852</sup> &times; ${Dm.toFixed(3)}<sup>4.8704</sup>) = <strong>${R.toFixed(1)}</strong></div>
+              <div><strong>Head Loss (h<sub>f</sub>):</strong> ${R.toFixed(1)} &times; (${Qm3.toFixed(4)})<sup>1.852</sup> = <strong>${(pipe.headloss || 0).toFixed(2)} m</strong></div>
+              <div><strong>Velocity (v):</strong> ${Qm3.toFixed(4)} / ${area.toFixed(4)} m&sup2; = <strong class="${pipe.velocity > 2.5 ? 'text-[#C60C30]' : ''}">${(pipe.velocity || 0).toFixed(2)} m/s</strong></div>
+              <div><strong>Gradient Slope (g<sub>k</sub>):</strong> 1.852 &times; ${R.toFixed(1)} &times; (${Qm3.toFixed(4)})<sup>0.852</sup> = <strong>${g.toFixed(1)} s/m&sup2;</strong></div>
+              <div><strong>Capital Cost:</strong> ${pipe.length} m &times; $${unitCost}/m = <strong>$${pipeCost.toLocaleString()}</strong></div>
+            </div>`;
+        }
+
+        if (pump) {
+          const Qd = Math.max(pump.designQ / 1000, 0.005);
+          const a = Math.max((pump.shutoffH - pump.designH) / (Qd * Qd), 1);
+          const Qp = (pump.flow || 0) / 1000;
+          const n2 = nodeMap.get(pump.to);
+
+          html += `
+            <div class="p-4 bg-[#EAE5D9] border border-[#141413] space-y-2">
+              <div class="font-orbitron text-[11px] font-bold uppercase text-[#141413]">Step B &middot; Pump ${pump.label} (${pump.on ? 'ON' : 'OFF'})</div>
+              <div><strong>Curve Coeff (a):</strong> (${pump.shutoffH} &minus; ${pump.designH}) / (${Qd.toFixed(3)})&sup2; = <strong>${a.toFixed(1)} s&sup2;/m<sup>5</sup></strong></div>
+              <div><strong>Head Gain (H<sub>p</sub>):</strong> ${pump.shutoffH} &minus; ${a.toFixed(1)}(${Qp.toFixed(4)})&sup2; = <strong>${(pump.headGain || 0).toFixed(2)} m</strong></div>
+              <div><strong>Power (75% eff):</strong> (9.81 &times; ${Qp.toFixed(4)} &times; ${(pump.headGain || 0).toFixed(2)}) / 0.75 = <strong>${(pump.powerKw || 0).toFixed(1)} kW</strong></div>
+              ${n2 && n2.type === 'junction' ? `
+                <div class="pt-1 border-t border-[#141413]/25">
+                  <strong>Discharge Node ${n2.label}:</strong> HGL = ${Number.isFinite(n2.head) ? n2.head.toFixed(2) : '--'} m &minus; Elev ${n2.elevation} m = <strong>${Number.isFinite(n2.pressure) ? n2.pressure.toFixed(2) : '--'} m (${Number.isFinite(n2.pressure) ? (n2.pressure * 1.422).toFixed(1) : '--'} psi)</strong>
+                </div>` : ''}
+            </div>`;
+        }
+
+        container.innerHTML = html || '<div class="text-[#57544D]">Add a pipe or pump to see live worked calculations.</div>';
+      }
+
+      // =======================================================================
+      // PRESETS & CONTROLS
+      // =======================================================================
+      function loadChicagoPreset() {
+        activeFireNodeId = null;
+        beforeOptSnapshot = null;
+        document.getElementById('btnRevertOpt').classList.add('hidden');
+        nodes = [
+          { id: 1, label: 'R1', type: 'reservoir', lat: 41.8860, lng: -87.6445, fixedHead: 32 },
+          { id: 2, label: 'J1', type: 'junction', lat: 41.8860, lng: -87.6380, elevation: 18, demand: 20 },
+          { id: 3, label: 'J2', type: 'junction', lat: 41.8860, lng: -87.6280, elevation: 18, demand: 35 },
+          { id: 4, label: 'J3', type: 'junction', lat: 41.8795, lng: -87.6380, elevation: 18, demand: 25 },
+          { id: 5, label: 'J4', type: 'junction', lat: 41.8795, lng: -87.6280, elevation: 18, demand: 40 },
+          { id: 6, label: 'J5', type: 'junction', lat: 41.8828, lng: -87.6215, elevation: 19, demand: 30 },
+        ];
+        links = [
+          { id: 1, label: 'PMP1', type: 'pump', from: 1, to: 2, on: true, shutoffH: 46, designH: 34, designQ: 160 },
+          { id: 2, label: 'P1', type: 'pipe', from: 2, to: 3, length: 0, diameter: 300, roughness: 130 },
+          { id: 3, label: 'P2', type: 'pipe', from: 2, to: 4, length: 0, diameter: 250, roughness: 130 },
+          { id: 4, label: 'P3', type: 'pipe', from: 3, to: 5, length: 0, diameter: 200, roughness: 130 },
+          { id: 5, label: 'P4', type: 'pipe', from: 4, to: 5, length: 0, diameter: 250, roughness: 130 },
+          { id: 6, label: 'P5', type: 'pipe', from: 3, to: 6, length: 0, diameter: 200, roughness: 130 },
+          { id: 7, label: 'P6', type: 'pipe', from: 5, to: 6, length: 0, diameter: 200, roughness: 130 },
+        ];
+        nextNodeId = 7; nextLinkId = 8;
+        selected = { type: 'link', id: 1 };
+        populateFireDropdown();
+        map.fitBounds(L.latLngBounds(nodes.map(n => [n.lat, n.lng])), { padding: [55, 55] });
+        solveAndRefresh(true);
+      }
+
+      function loadSantiagoPreset() {
+        activeFireNodeId = null;
+        beforeOptSnapshot = null;
+        document.getElementById('btnRevertOpt').classList.add('hidden');
+        nodes = [
+          { id: 1, label: 'R1', type: 'reservoir', lat: -33.4495, lng: -70.6680, fixedHead: 560 },
+          { id: 2, label: 'J1', type: 'junction', lat: -33.4460, lng: -70.6600, elevation: 555, demand: 25 },
+          { id: 3, label: 'J2', type: 'junction', lat: -33.4415, lng: -70.6490, elevation: 572, demand: 30 },
+          { id: 4, label: 'J3', type: 'junction', lat: -33.4360, lng: -70.6370, elevation: 590, demand: 25 },
+          { id: 5, label: 'J4', type: 'junction', lat: -33.4490, lng: -70.6470, elevation: 568, demand: 35 },
+        ];
+        links = [
+          { id: 1, label: 'PMP1', type: 'pump', from: 1, to: 2, on: true, shutoffH: 72, designH: 56, designQ: 130 },
+          { id: 2, label: 'P1', type: 'pipe', from: 2, to: 3, length: 0, diameter: 300, roughness: 130 },
+          { id: 3, label: 'P2', type: 'pipe', from: 3, to: 4, length: 0, diameter: 250, roughness: 130 },
+          { id: 4, label: 'P3', type: 'pipe', from: 2, to: 5, length: 0, diameter: 250, roughness: 130 },
+          { id: 5, label: 'P4', type: 'pipe', from: 5, to: 3, length: 0, diameter: 200, roughness: 130 },
+        ];
+        nextNodeId = 6; nextLinkId = 6;
+        selected = { type: 'link', id: 1 };
+        populateFireDropdown();
+        map.fitBounds(L.latLngBounds(nodes.map(n => [n.lat, n.lng])), { padding: [55, 55] });
+        solveAndRefresh(true);
+      }
+
+      const hints = {
+        select: 'Click any node or pipe to inspect; drag nodes to auto-update geographic pipe lengths.',
+        junction: 'Click anywhere on the map to place a new Junction.',
+        reservoir: 'Click anywhere on the map to place a fixed-head Reservoir.',
+        pipe: 'Click a start node, then an end node to connect them with a Pipe.',
+        pump: 'Click a suction node, then a discharge node to place a Booster Pump.',
+        delete: 'Click any node, pipe, or pump to remove it.',
+      };
+
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.mode;
+          linkStartNode = null;
+          document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('mapHint').textContent = hints[mode];
+          renderMapLayers();
+        });
+      });
+
+      document.querySelectorAll('.tile-switch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tile;
+          if (target === activeBasemap) return;
+          map.removeLayer(BASEMAPS[activeBasemap]);
+          BASEMAPS[target].addTo(map);
+          activeBasemap = target;
+          document.querySelectorAll('.tile-switch').forEach(b => b.classList.toggle('active', b.dataset.tile === target));
+        });
+      });
+
+      document.getElementById('fireNodeSelect').addEventListener('change', e => {
+        activeFireNodeId = e.target.value ? parseInt(e.target.value, 10) : null;
+        solveAndRefresh(false);
+      });
+
+      document.getElementById('fireFlowSlider').addEventListener('input', e => {
+        fireFlowRate = parseInt(e.target.value, 10);
+        document.getElementById('fireFlowReadout').textContent = `${fireFlowRate} L/s (${Math.round(fireFlowRate * 15.85).toLocaleString()} GPM)`;
+        document.querySelectorAll('.ff-preset').forEach(b => b.classList.remove('active'));
+        solveAndRefresh(false);
+      });
+
+      document.querySelectorAll('.ff-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fireFlowRate = parseInt(btn.dataset.ffPreset, 10);
+          document.getElementById('fireFlowSlider').value = fireFlowRate;
+          document.getElementById('fireFlowReadout').textContent = `${fireFlowRate} L/s (${Math.round(fireFlowRate * 15.85).toLocaleString()} GPM)`;
+          document.querySelectorAll('.ff-preset').forEach(b => b.classList.toggle('active', b === btn));
+          solveAndRefresh(true);
+        });
+      });
+
+      document.getElementById('minPressInput').addEventListener('input', e => {
+        minResidualP = Math.max(1, parseFloat(e.target.value) || 14.0);
+        solveAndRefresh(true);
+      });
+
+      document.getElementById('btnClearFire').addEventListener('click', () => {
+        activeFireNodeId = null;
+        document.getElementById('fireNodeSelect').value = '';
+        solveAndRefresh(false);
+      });
+
+      document.getElementById('btnRunAudit').addEventListener('click', renderFireAudit);
+      document.getElementById('presetChicago').addEventListener('click', loadChicagoPreset);
+      document.getElementById('presetSantiago').addEventListener('click', loadSantiagoPreset);
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        nodes = []; links = []; selected = null; linkStartNode = null; activeFireNodeId = null;
+        nextNodeId = 1; nextLinkId = 1;
+        populateFireDropdown();
+        solveAndRefresh(true);
+      });
+
+      // Initialize
+      loadChicagoPreset();
+    });
+  </script>
+</body>
+</html>

@@ -70,6 +70,17 @@
                 <path class="hotspot" d="m 891.79,415.44 70.41,2.02 2.62,1.19 0.71,2.62 -9.87,52.93 -2.14,0.24 -0.59,1.67 -29.62,4.28 -73.62,-5.35 -0.36,-2.62 1.31,-1.31 29.73,-3.57 z" />
                 <text class="label-text" x="900" y="490" data-en="" data-es=""></text>
             </a>
+
+            <a href="#" data-records="true">
+                <path class="hotspot" d="m 1150.3996,592.73084 41.5414,5.36512 25.2927,3.67894 20.6941,61.62228 -29.4315,14.2559 -58.8631,-11.19011z" />
+                <text class="label-text" x="540" y="525" data-en="" data-es=""></text>
+            </a>
+
+            <a href="#" data-game="true">
+                <path class="hotspot" d="m 114.95063,682.96534 5.93739,-1.48435 5.30124,-2.54459 4.45304,-4.24099 3.92292,-5.61932 1.59037,-8.26993 0.31808,-11.87478 -2.86267,-9.33018 -4.02894,-5.40726 -2.65062,-2.9687 -1.59038,-6.04341 -2.43857,-4.98317 -3.28676,-3.60484 -2.1205,-15.69167 -1.48435,-1.06025 -1.59037,2.1205 -1.59037,12.19285 -5.40727,0.21205 -4.87714,0.63615 -2.43857,0.53012 -2.968686,-11.5567 -2.1205,-1.37832 -2.01447,1.37832 0.74218,13.46515 -2.86267,2.86267 -3.286772,4.87714 -2.862669,5.83136 -2.862669,11.02658 -1.272298,11.45068 -0.530124,10.81453 0.318075,5.61931 3.392793,6.46751 5.195214,4.45304 5.30124,2.65062 9.860306,1.06025z" />
+                <text class="label-text" x="112" y="645" data-en="Play me?" data-es="¿Jugamos?">Play me?</text>            
+            </a>
+
         </svg>
     </div>
 
@@ -162,6 +173,22 @@
         </div>
     </div>
 
+    <!-- Game Offline Modal -->
+    <div id="game-modal" class="modal" aria-hidden="true">
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal-content" style="max-width: 420px; text-align: center;">
+            <div class="modal-header">
+                <div>
+                    <h2 id="game-modal-title">Arcade</h2>
+                </div>
+                <button class="modal-close" aria-label="Close game notice">×</button>
+            </div>
+            <div style="padding: 20px;">
+                <p id="game-offline-msg">Sorry, I'm not available to play at the moment.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Image Preview Popup -->
     <div id="preview-popup" class="preview-popup" aria-hidden="true">
         <div class="preview-backdrop" data-close-preview></div>
@@ -172,7 +199,25 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        // Same 3 values as pages/arcade.html
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxjcQZMXmmT2MSziNMQJmbfaIW-Mqu7RI",
+            databaseURL: "https://harry-arcade-default-rtdb.firebaseio.com",
+            projectId: "harry-arcade"
+        };
+
+        let hostGameStatus = { online: false, roomId: null };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const fbDb = getDatabase(fbApp);
+        onValue(ref(fbDb, 'hostStatus'), (snapshot) => {
+            hostGameStatus = snapshot.val() || { online: false, roomId: null };
+        });
+
         let isEnglish = true;
         let activeGallery = null;
         let cachedContent = null;
@@ -201,6 +246,19 @@
         const resumeTitle = document.getElementById('resume-title');
         const resumeEnContainer = document.getElementById('resume-en');
         const resumeEsContainer = document.getElementById('resume-es');
+
+        const gameModal = document.getElementById('game-modal');
+        const gameModalTitle = document.getElementById('game-modal-title');
+        const gameOfflineMsg = document.getElementById('game-offline-msg');
+
+        const openGame = () => {
+            if (hostGameStatus.online && hostGameStatus.roomId) {
+                window.location.href = `pages/arcade.html?room=${encodeURIComponent(hostGameStatus.roomId)}`;
+            } else {
+                gameModal.classList.add('visible');
+                gameModal.setAttribute('aria-hidden', 'false');
+            }
+        };
 
         // Lazy-load private content (Resume & Notes) only when requested by a user interaction
         const loadProtectedContent = async () => {
@@ -516,7 +574,7 @@
         };
 
         const closeAllModals = () => {
-            [galleryModal, contactModal, notesModal, resumeModal].forEach(modal => {
+            [galleryModal, contactModal, notesModal, resumeModal, gameModal].forEach(modal => {
                 modal.classList.remove('visible');
                 modal.setAttribute('aria-hidden', 'true');
             });
@@ -584,6 +642,11 @@
             title.innerHTML = isEnglish ? "Welcome to<br>Harry's" : "Bienvenido a<br>Harry's";
             langBtn.textContent = isEnglish ? "Español" : "English";
 
+            gameModalTitle.textContent = isEnglish ? 'Arcade' : 'Juegos';
+            gameOfflineMsg.textContent = isEnglish
+                ? "Sorry, I'm not available to play at the moment."
+                : "Lo siento, no estoy disponible para jugar en este momento.";
+
             document.querySelectorAll('.label-text').forEach(label => {
                 label.textContent = isEnglish ? label.dataset.en : label.dataset.es;
             });
@@ -604,7 +667,7 @@
         // SVG Hotspot Listeners (Unified single listener)
         document.querySelectorAll('.svg-map a').forEach(link => {
             link.addEventListener('click', (e) => {
-                const { gallery, music, contact, notes, resume } = link.dataset;
+                const { gallery, music, contact, notes, resume, game } = link.dataset;
 
                 if (gallery) {
                     e.preventDefault();
@@ -627,6 +690,9 @@
                 } else if (resume) {
                     e.preventDefault();
                     openResume();
+                } else if (game) {
+                    e.preventDefault();
+                    openGame();
                 }
             });
         });
