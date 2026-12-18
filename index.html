@@ -189,6 +189,21 @@
         </div>
     </div>
 
+    <!-- Records Picker Modal -->
+    <div id="records-modal" class="modal" aria-hidden="true">
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-header">
+                <div>
+                    <h2 id="records-modal-title">Records</h2>
+                    <p id="records-modal-subtitle">Choose a track from assets/Records/</p>
+                </div>
+                <button class="modal-close" aria-label="Close records picker">×</button>
+            </div>
+            <div id="records-list" class="records-list"></div>
+        </div>
+    </div>
+
     <!-- Image Preview Popup -->
     <div id="preview-popup" class="preview-popup" aria-hidden="true">
         <div class="preview-backdrop" data-close-preview></div>
@@ -243,6 +258,12 @@
         const notesList = document.getElementById('notes-list');
         const notesContent = document.getElementById('notes-content');
         const audio = document.getElementById('record-player');
+        try {
+            const savedTrack = localStorage.getItem(RECORD_STORAGE_KEY);
+            if (savedTrack && RECORD_TRACKS.some((t) => t.src === savedTrack)) {
+                audio.src = savedTrack;
+            }
+        } catch (_) {}
         const visualizerContainer = document.getElementById('music-visualizer');
         const resumeModal = document.getElementById('resume-modal');
         const resumeTitle = document.getElementById('resume-title');
@@ -252,6 +273,64 @@
         const gameModal = document.getElementById('game-modal');
         const gameModalTitle = document.getElementById('game-modal-title');
         const gameOfflineMsg = document.getElementById('game-offline-msg');
+
+        const recordsModal = document.getElementById('records-modal');
+        const recordsList = document.getElementById('records-list');
+        const recordsModalTitle = document.getElementById('records-modal-title');
+        const recordsModalSubtitle = document.getElementById('records-modal-subtitle');
+
+        const RECORD_TRACKS = [
+            { title: 'After All', src: 'assets/Records/After All.opus' },
+            { title: 'I Love You', src: 'assets/Records/I Love You.opus' },
+            { title: 'Because the Night', src: 'assets/Records/Because the Night.opus' },
+            { title: 'I Give Everything I Have 2U', src: 'assets/Records/I Give Everything I Have 2U.opus' },
+            { title: 'Vapour Trail', src: 'assets/Records/Vapour Trail.opus' }
+
+        ];
+        const RECORD_STORAGE_KEY = 'harrys_record_track_src';
+
+        const renderRecordsList = () => {
+            const currentSrc = audio.getAttribute('src') || '';
+            recordsList.innerHTML = '';
+
+            RECORD_TRACKS.forEach((track) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isCurrent = currentSrc === track.src;
+                btn.className = `record-track-btn${isCurrent ? ' is-active' : ''}`;
+                btn.innerHTML = `<span>${track.title}</span><span>${isCurrent ? (isEnglish ? 'Selected' : 'Seleccionada') : (isEnglish ? 'Play' : 'Reproducir')}</span>`;
+
+                btn.addEventListener('click', async () => {
+                    const wasPaused = audio.paused;
+                    audio.src = track.src;
+                    audio.load();
+                    try { localStorage.setItem(RECORD_STORAGE_KEY, track.src); } catch (_) {}
+
+                    if (!wasPaused || audio.currentTime === 0) {
+                        try {
+                            await audio.play();
+                            await startVisualizer();
+                        } catch (err) {
+                            console.error(err);
+                        }
+                    }
+                    closeAllModals();
+                });
+
+                recordsList.appendChild(btn);
+            });
+        };
+
+        const openRecords = () => {
+            recordsModalTitle.textContent = isEnglish ? 'Records' : 'Discos';
+            recordsModalSubtitle.textContent = isEnglish
+                ? 'Choose a track from assets/Records/'
+                : 'Elige una pista de assets/Records/';
+            renderRecordsList();
+            recordsModal.classList.add('visible');
+            recordsModal.setAttribute('aria-hidden', 'false');
+        };
+
 
         const openGame = () => {
             if (hostGameStatus.online === true) {
@@ -576,7 +655,7 @@
         };
 
         const closeAllModals = () => {
-            [galleryModal, contactModal, notesModal, resumeModal, gameModal].forEach(modal => {
+            [galleryModal, contactModal, notesModal, resumeModal, gameModal, recordsModal].forEach(modal => {
                 modal.classList.remove('visible');
                 modal.setAttribute('aria-hidden', 'true');
             });
@@ -669,7 +748,7 @@
         // SVG Hotspot Listeners (Unified single listener)
         document.querySelectorAll('.svg-map a').forEach(link => {
             link.addEventListener('click', (e) => {
-                const { gallery, music, contact, notes, resume, game } = link.dataset;
+                const { gallery, music, records,contact, notes, resume, game } = link.dataset;
 
                 if (gallery) {
                     e.preventDefault();
@@ -695,6 +774,9 @@
                 } else if (game) {
                     e.preventDefault();
                     openGame();
+                } else if (records) {
+                    e.preventDefault();
+                    openRecords();
                 }
             });
         });
