@@ -45,6 +45,14 @@
                 <filter id="snow-soft-blur" x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation="1.1" />
                 </filter>
+                <g id="snowflake-crystal" stroke="#f8fafc" stroke-linecap="round" fill="none">
+                    <line x1="0" y1="-4.2" x2="0" y2="4.2" stroke-width="0.9" />
+                    <line x1="-3.64" y1="-2.1" x2="3.64" y2="2.1" stroke-width="0.9" />
+                    <line x1="-3.64" y1="2.1" x2="3.64" y2="-2.1" stroke-width="0.9" />
+                    <path d="M 0,-2.4 L -1.3,-3.5 M 0,-2.4 L 1.3,-3.5 M 0,2.4 L -1.3,3.5 M 0,2.4 L 1.3,3.5" stroke-width="0.65" />
+                    <path d="M -2.1,-1.2 L -3.4,-0.8 M -2.1,-1.2 L -2.5,-2.5 M 2.1,1.2 L 3.4,0.8 M 2.1,1.2 L 2.5,2.5" stroke-width="0.65" />
+                    <path d="M -2.1,1.2 L -3.4,0.8 M -2.1,1.2 L -2.5,2.5 M 2.1,-1.2 L 3.4,-0.8 M 2.1,-1.2 L 2.5,-2.5" stroke-width="0.65" />
+                </g>
             </defs>
 
             <g id="window-snow" clip-path="url(#window-panes)" pointer-events="none"></g>
@@ -269,22 +277,21 @@ z" />
         const clipPath = document.getElementById('window-panes');
         if (snowLayer && clipPath) {
             const svgNS = 'http://www.w3.org/2000/svg';
+            const fallbackPanes = [
+                { x: 715, y: 32,   width: 375,  height: 390 },
+                { x: 574, y: 90,   width: 137,  height: 323 },
+                { x: 2,   y: 14.9, width: 89.5, height: 406 }
+            ];
             const panePaths = Array.from(clipPath.querySelectorAll('path'));
-            const panes = panePaths
+            const measured = panePaths
                 .map((p) => p.getBBox?.())
                 .filter((b) => b && b.width > 0 && b.height > 0);
-
-            const fallbackPanes = [
-                { x: 715, y: 32, width: 375, height: 390 },
-                { x: 574, y: 90, width: 137, height: 323 },
-                { x: 2,   y: 3,  width: 108, height: 427 }
-            ];
-            const activePanes = panes.length ? panes : fallbackPanes;
+            const activePanes = measured.length === fallbackPanes.length ? measured : fallbackPanes;
 
             const layers = [
-                { countPerPane: 24, rMin: 0.7, rMax: 1.4, speedMin: 7,  speedMax: 13, alphaMin: 0.16, alphaMax: 0.36, swayAmp: 6,  swayFreq: 0.0012, blur: true },
-                { countPerPane: 16, rMin: 1.4, rMax: 2.3, speedMin: 13, speedMax: 22, alphaMin: 0.30, alphaMax: 0.60, swayAmp: 13, swayFreq: 0.0018, blur: false },
-                { countPerPane: 6,  rMin: 2.4, rMax: 3.5, speedMin: 20, speedMax: 32, alphaMin: 0.18, alphaMax: 0.42, swayAmp: 22, swayFreq: 0.0022, blur: true }
+                { shape: 'circle', countPerPane: 22, rMin: 0.7,  rMax: 1.4,  speedMin: 9,  speedMax: 16, alphaMin: 0.16, alphaMax: 0.35, swayAmp: 6,  swayFreq: 0.0012, spinSpeed: 0,   blur: true },
+                { shape: 'flake',  countPerPane: 10, scaleMin: 0.45, scaleMax: 0.75, speedMin: 14, speedMax: 24, alphaMin: 0.35, alphaMax: 0.65, swayAmp: 13, swayFreq: 0.0018, spinSpeed: 18,  blur: false },
+                { shape: 'flake',  countPerPane: 5,  scaleMin: 0.75, scaleMax: 1.15, speedMin: 20, speedMax: 34, alphaMin: 0.25, alphaMax: 0.52, swayAmp: 20, swayFreq: 0.0022, spinSpeed: -14, blur: true }
             ];
 
             const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -306,26 +313,39 @@ z" />
 
                 layers.forEach((layer) => {
                     for (let i = 0; i < layer.countPerPane; i += 1) {
-                        const el = document.createElementNS(svgNS, 'circle');
-                        const radius = layer.rMin + Math.random() * (layer.rMax - layer.rMin);
+                        const isFlake = layer.shape === 'flake';
+                        const el = document.createElementNS(svgNS, isFlake ? 'use' : 'circle');
                         const baseX = minX + Math.random() * width;
                         const y = minY + Math.random() * height;
                         const opacity = layer.alphaMin + Math.random() * (layer.alphaMax - layer.alphaMin);
+                        const scale = isFlake
+                            ? layer.scaleMin + Math.random() * (layer.scaleMax - layer.scaleMin)
+                            : 1;
 
-                        el.setAttribute('r', radius.toFixed(2));
-                        el.setAttribute('fill', '#f8fafc');
+                        if (isFlake) {
+                            el.setAttribute('href', '#snowflake-crystal');
+                        } else {
+                            const radius = layer.rMin + Math.random() * (layer.rMax - layer.rMin);
+                            el.setAttribute('r', radius.toFixed(2));
+                            el.setAttribute('fill', '#f8fafc');
+                        }
+
                         el.setAttribute('opacity', opacity.toFixed(2));
                         if (layer.blur) el.setAttribute('filter', 'url(#snow-soft-blur)');
                         snowLayer.appendChild(el);
 
                         flakes.push({
                             el,
+                            isFlake,
                             minX,
                             width,
                             minY,
                             height,
                             baseX,
                             y,
+                            scale,
+                            angle: Math.random() * 360,
+                            spinDegPerSec: layer.spinSpeed * (0.5 + Math.random() * 0.9),
                             vy: height / (layer.speedMin + Math.random() * (layer.speedMax - layer.speedMin)),
                             swayAmp: layer.swayAmp * (0.6 + Math.random() * 0.8),
                             swayFreq: layer.swayFreq * (0.7 + Math.random() * 0.6),
@@ -338,8 +358,13 @@ z" />
 
             const renderFlake = (f, now) => {
                 const sway = Math.sin(now * f.swayFreq + f.phase) * f.swayAmp;
-                f.el.setAttribute('cx', (f.baseX + sway + f.gustBias).toFixed(1));
-                f.el.setAttribute('cy', f.y.toFixed(1));
+                const x = f.baseX + sway + f.gustBias;
+                if (f.isFlake) {
+                    f.el.setAttribute('transform', `translate(${x.toFixed(1)}, ${f.y.toFixed(1)}) rotate(${f.angle.toFixed(1)}) scale(${f.scale.toFixed(2)})`);
+                } else {
+                    f.el.setAttribute('cx', x.toFixed(1));
+                    f.el.setAttribute('cy', f.y.toFixed(1));
+                }
             };
 
             if (prefersReducedMotion) {
@@ -355,13 +380,14 @@ z" />
                         const f = flakes[i];
                         f.y += f.vy * dt;
                         f.baseX += breeze * dt * 0.35;
+                        f.angle = (f.angle + f.spinDegPerSec * dt) % 360;
 
-                        if (f.y > f.minY + f.height + 8) {
-                            f.y = f.minY - 8;
+                        if (f.y > f.minY + f.height + 12) {
+                            f.y = f.minY - 12;
                             f.baseX = f.minX + Math.random() * f.width;
                         }
-                        if (f.baseX < f.minX - 20) f.baseX = f.minX + f.width + 10;
-                        if (f.baseX > f.minX + f.width + 20) f.baseX = f.minX - 10;
+                        if (f.baseX < f.minX - 24) f.baseX = f.minX + f.width + 12;
+                        if (f.baseX > f.minX + f.width + 24) f.baseX = f.minX - 12;
 
                         renderFlake(f, now);
                     }
@@ -999,4 +1025,3 @@ z" />
     </script>
 </body>
 </html>
-

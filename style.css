@@ -64,27 +64,9 @@ html, body {
     letter-spacing: 0.05em;
 }
 
-/* Window Snow Animation */
-.window-snowflake {
-    fill: #ffffff;
-    pointer-events: none;
-    animation-name: windowSnowFall;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-}
-
-@keyframes windowSnowFall {
-    0% {
-        transform: translate(0, -40px);
-    }
-    100% {
-        transform: translate(var(--drift-x, 12px), var(--fall-dist, 420px));
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .window-snowflake {
-        animation: none;
+    #window-snow {
+        opacity: 0.65;
     }
 }
 
