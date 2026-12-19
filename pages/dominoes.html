@@ -321,7 +321,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getDatabase, ref, set, update, onValue, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDxjcQZMXmmT2MSziNMQJmbfaIW-Mqu7RI",
@@ -367,11 +367,12 @@
     let drawReqUnsub = null;
     let drawReqTimer = null;
     let drawPendingMessage = null;
+    let drawInFlight = false;
 
     let scores = { p1: 0, p2: 0 };
     let board = null;
     let hands = { p1: [], p2: [] };
-    let localBoneyard = []; // Host-side only in synced mode; never written to Firebase
+    let localBoneyard = [];
     let pnpHandRevealed = false;
     let lastPnpTurn = null;
 
@@ -426,6 +427,7 @@
       lastPnpTurn = board.turn;
 
       if (isSynced && db && roomKey) {
+        set(ref(db, `rooms/${roomKey}/dominoes/boneyard`), localBoneyard).catch(() => {});
         remove(ref(db, `rooms/${roomKey}/dominoes/drawRequest`)).catch(() => {});
       }
 
@@ -514,6 +516,9 @@
         board.p2Count = (hands.p2 || []).length;
         board.passes = 0;
         board.updatedAt = Date.now();
+        if (isSynced && db && roomKey) {
+          set(ref(db, `rooms/${roomKey}/dominoes/boneyard`), localBoneyard).catch(() => {});
+        }
         persistBoardAndHands([player]);
         render();
         return;
@@ -536,8 +541,47 @@
       maybeBotMove();
     }
 
-    function handlePass() {
-      if (!board || board.winner) return;
+    async function drawFromSyncedBoneyard(player) {
+      if (!db || !roomKey) return false;
+      const boneRef = ref(db, `rooms/${roomKey}/dominoes/boneyard`);
+      let drawnTile = null;
+      let remainingCount = 0;
+
+      try {
+        const res = await runTransaction(boneRef, (currentDeck) => {
+          if (!Array.isArray(currentDeck) || currentDeck.length === 0) {
+            drawnTile = null;
+            remainingCount = 0;
+            return currentDeck;
+          }
+          const nextDeck = currentDeck.slice();
+          drawnTile = nextDeck.pop();
+          remainingCount = nextDeck.length;
+          return nextDeck;
+        });
+
+        if (!res.committed || !drawnTile) return false;
+
+        const nextHand = [...(hands[player] || []), drawnTile];
+        hands[player] = nextHand;
+        board.boneyardCount = remainingCount;
+        board[player === "p1" ? "p1Count" : "p2Count"] = nextHand.length;
+        board.passes = 0;
+        board.updatedAt = Date.now();
+
+        await update(ref(db), {
+          [`rooms/${roomKey}/dominoes/hands/${player}`]: nextHand,
+          [`rooms/${roomKey}/dominoes/board`]: board,
+          [`rooms/${roomKey}/dominoes/scores`]: scores
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function handlePass() {
+      if (!board || board.winner || drawInFlight) return;
       const player = board.turn;
       if (!canPlayerAct(player)) return;
 
@@ -546,30 +590,28 @@
       if (hasMove) return;
 
       if (isSynced && board.mode === "p2p" && mySeat !== "p1") {
-        if ((board.boneyardCount ?? 0) > 0 && db && roomKey) {
+        if ((board.boneyardCount ?? 0) > 0) {
+          drawInFlight = true;
           clearDrawRequestTimer();
-          passBtn.disabled = true;
-          drawPendingMessage = "Requesting tile from host...";
-          handHint.textContent = drawPendingMessage;
+          drawPendingMessage = "Drawing tile...";
+          render();
 
           drawReqTimer = setTimeout(() => {
             drawReqTimer = null;
-            drawPendingMessage = "Host did not respond to draw request — try again.";
-            passBtn.disabled = false;
-            handHint.textContent = drawPendingMessage;
+            drawPendingMessage = "Draw timed out — try again.";
+            render();
           }, 4000);
 
-          set(ref(db, `rooms/${roomKey}/dominoes/drawRequest`), {
-            seat: mySeat,
-            ts: Date.now()
-          }).catch(() => {
-            clearDrawRequestTimer();
-            drawPendingMessage = "Could not send draw request — try again.";
-            passBtn.disabled = false;
-            handHint.textContent = drawPendingMessage;
-          });
-          return;
+          const drew = await drawFromSyncedBoneyard(mySeat);
+          drawInFlight = false;
+          clearDrawRequestTimer();
+
+          if (drew) {
+            render();
+            return;
+          }
         }
+
         board.passes = (board.passes || 0) + 1;
         board.turn = player === "p1" ? "p2" : "p1";
         board.updatedAt = Date.now();
@@ -765,7 +807,7 @@
         ? `Your Hand (${activeHandPlayer.toUpperCase()})`
         : (board.mode === "pnp" ? `Player ${activeHandPlayer === "p1" ? "1" : "2"} Hand` : "Your Hand");
       handHint.textContent = drawPendingMessage || "Click a highlighted tile (or Left/Right) to play";
-      passBtn.disabled = Boolean(drawReqTimer) || !isMyTurn || hasAnyMove;
+      passBtn.disabled = drawInFlight || Boolean(drawReqTimer) || !isMyTurn || hasAnyMove;
       passBtn.textContent = (board.boneyardCount ?? 0) > 0 ? "Draw Tile" : "Pass Turn";
 
       activeHand.forEach((tile) => {
@@ -907,6 +949,11 @@
           applyingRemote = false;
           clearDrawRequestTimer();
           render();
+        });
+
+        onValue(ref(db, `rooms/${roomKey}/dominoes/boneyard`), (snap) => {
+          const deck = snap.val();
+          localBoneyard = Array.isArray(deck) ? deck : [];
         });
 
         onValue(ref(db, `rooms/${roomKey}/dominoes/scores`), (snap) => {
