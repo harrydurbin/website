@@ -30,7 +30,25 @@
 
         <button id="lang-toggle" class="lang-btn">Español</button>
 
+        <button id="arcade-status-pill" class="arcade-status-pill is-offline" type="button" aria-label="Arcade status">
+            <span class="arcade-pill-dot" aria-hidden="true"></span>
+            <span id="arcade-pill-text">Away</span>
+        </button>
+
         <svg viewBox="0 0 1376 768" preserveAspectRatio="xMidYMid meet" class="svg-map">
+            <defs>
+                <clipPath id="window-panes">
+                    <path d="m 753.8,122.7 333.5,-90.2 0.7,386.4 -124,-3.4 -2.7,-7.5 -76.6,-1.4 -4.1,5.4 -82.7,-2 -0.7,-36.6 -38,-34.6 Z" />
+                    <path d="m 574.1,90.8 134.2,27.1 2.7,238.6 -12.2,19 2.7,31.9 -120.7,5.4 -1.4,-44.7 27.1,-4.7 v -21.7 L 577.5,337.6 Z" />
+                    <path d="M 84.773554,16.827836 91.498389,420.31673 2,420.88811 3.7434751,14.923238 Z" />
+                </clipPath>
+                <filter id="snow-soft-blur" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="1.1" />
+                </filter>
+            </defs>
+
+            <g id="window-snow" clip-path="url(#window-panes)" pointer-events="none"></g>
+
             <a href="pages/art.html" data-gallery="art">
                 <path class="hotspot" d="M 310.42,39.4 476.88,73.97 475.28,269.4 310.43,254.93 Z" />
                 <text class="label-text" x="405" y="175" data-en="Art" data-es="Arte">Art</text>
@@ -77,10 +95,10 @@
             </a>
 
             <a href="#" data-game="true">
-                <path class="hotspot" d="m 114.95063,682.96534 5.93739,-1.48435 5.30124,-2.54459 4.45304,-4.24099 3.92292,-5.61932 1.59037,-8.26993 0.31808,-11.87478 -2.86267,-9.33018 -4.02894,-5.40726 -2.65062,-2.9687 -1.59038,-6.04341 -2.43857,-4.98317 -3.28676,-3.60484 -2.1205,-15.69167 -1.48435,-1.06025 -1.59037,2.1205 -1.59037,12.19285 -5.40727,0.21205 -4.87714,0.63615 -2.43857,0.53012 -2.968686,-11.5567 -2.1205,-1.37832 -2.01447,1.37832 0.74218,13.46515 -2.86267,2.86267 -3.286772,4.87714 -2.862669,5.83136 -2.862669,11.02658 -1.272298,11.45068 -0.530124,10.81453 0.318075,5.61931 3.392793,6.46751 5.195214,4.45304 5.30124,2.65062 9.860306,1.06025z" />
-                <text class="label-text" x="112" y="645" data-en="" data-es=""></text>            
+                <path class="hotspot" d="m 111.6,683 6.9,-1.5 6.1,-2.5 5.1,-4.2 4.5,-5.6 1.8,-8.3 0.4,-11.9 -3.3,-9.3 -4.7,-5.4 -3.1,-3 -1.8,-6 -2.8,-5 -3.8,-3.6 -2.5,-15.7 -1.7,-1.1 -1.8,2.1 -1.8,12.2 -6.2,0.2 -5.6,0.6 -2.8,0.5 -3.4,-11.6 -2.5,-1.4 -2.3,1.4 0.9,13.5 -3.3,2.9 -3.8,4.9 -3.3,5.8 -3.3,11 -1.5,11.5 -0.6,10.8 0.4,5.6 3.9,6.5 6,4.5 6.1,2.7 11.4,1.1
+z" />
+                <text class="label-text" x="112" y="645" data-en="" data-es=""></text>
             </a>
-
         </svg>
     </div>
 
@@ -247,14 +265,113 @@
             projectId: "harry-arcade"
         };
 
+        const snowLayer = document.getElementById('window-snow');
+        const clipPath = document.getElementById('window-panes');
+        if (snowLayer && clipPath) {
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const panePaths = Array.from(clipPath.querySelectorAll('path'));
+            const panes = panePaths
+                .map((p) => p.getBBox?.())
+                .filter((b) => b && b.width > 0 && b.height > 0);
+
+            const fallbackPanes = [
+                { x: 715, y: 32, width: 375, height: 390 },
+                { x: 574, y: 90, width: 137, height: 323 },
+                { x: 2,   y: 3,  width: 108, height: 427 }
+            ];
+            const activePanes = panes.length ? panes : fallbackPanes;
+
+            const layers = [
+                { countPerPane: 24, rMin: 0.7, rMax: 1.4, speedMin: 7,  speedMax: 13, alphaMin: 0.16, alphaMax: 0.36, swayAmp: 6,  swayFreq: 0.0012, blur: true },
+                { countPerPane: 16, rMin: 1.4, rMax: 2.3, speedMin: 13, speedMax: 22, alphaMin: 0.30, alphaMax: 0.60, swayAmp: 13, swayFreq: 0.0018, blur: false },
+                { countPerPane: 6,  rMin: 2.4, rMax: 3.5, speedMin: 20, speedMax: 32, alphaMin: 0.18, alphaMax: 0.42, swayAmp: 22, swayFreq: 0.0022, blur: true }
+            ];
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const flakes = [];
+
+            activePanes.forEach((bbox) => {
+                const minX = bbox.x - 16;
+                const width = bbox.width + 32;
+                const minY = bbox.y - 16;
+                const height = bbox.height + 32;
+
+                const mist = document.createElementNS(svgNS, 'rect');
+                mist.setAttribute('x', minX);
+                mist.setAttribute('y', minY);
+                mist.setAttribute('width', width);
+                mist.setAttribute('height', height);
+                mist.setAttribute('fill', 'rgba(219, 234, 254, 0.035)');
+                snowLayer.appendChild(mist);
+
+                layers.forEach((layer) => {
+                    for (let i = 0; i < layer.countPerPane; i += 1) {
+                        const el = document.createElementNS(svgNS, 'circle');
+                        const radius = layer.rMin + Math.random() * (layer.rMax - layer.rMin);
+                        const baseX = minX + Math.random() * width;
+                        const y = minY + Math.random() * height;
+                        const opacity = layer.alphaMin + Math.random() * (layer.alphaMax - layer.alphaMin);
+
+                        el.setAttribute('r', radius.toFixed(2));
+                        el.setAttribute('fill', '#f8fafc');
+                        el.setAttribute('opacity', opacity.toFixed(2));
+                        if (layer.blur) el.setAttribute('filter', 'url(#snow-soft-blur)');
+                        snowLayer.appendChild(el);
+
+                        flakes.push({
+                            el,
+                            minX,
+                            width,
+                            minY,
+                            height,
+                            baseX,
+                            y,
+                            vy: height / (layer.speedMin + Math.random() * (layer.speedMax - layer.speedMin)),
+                            swayAmp: layer.swayAmp * (0.6 + Math.random() * 0.8),
+                            swayFreq: layer.swayFreq * (0.7 + Math.random() * 0.6),
+                            phase: Math.random() * Math.PI * 2,
+                            gustBias: (Math.random() - 0.35) * 14
+                        });
+                    }
+                });
+            });
+
+            const renderFlake = (f, now) => {
+                const sway = Math.sin(now * f.swayFreq + f.phase) * f.swayAmp;
+                f.el.setAttribute('cx', (f.baseX + sway + f.gustBias).toFixed(1));
+                f.el.setAttribute('cy', f.y.toFixed(1));
+            };
+
+            if (prefersReducedMotion) {
+                flakes.forEach((f) => renderFlake(f, 0));
+            } else {
+                let lastTime = performance.now();
+                const tick = (now) => {
+                    const dt = Math.min((now - lastTime) / 1000, 0.05);
+                    lastTime = now;
+                    const breeze = Math.sin(now * 0.00018) * 10;
+
+                    for (let i = 0; i < flakes.length; i += 1) {
+                        const f = flakes[i];
+                        f.y += f.vy * dt;
+                        f.baseX += breeze * dt * 0.35;
+
+                        if (f.y > f.minY + f.height + 8) {
+                            f.y = f.minY - 8;
+                            f.baseX = f.minX + Math.random() * f.width;
+                        }
+                        if (f.baseX < f.minX - 20) f.baseX = f.minX + f.width + 10;
+                        if (f.baseX > f.minX + f.width + 20) f.baseX = f.minX - 10;
+
+                        renderFlake(f, now);
+                    }
+                    requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+        }
+
         let hostGameStatus = { online: false };
-
-        const fbApp = initializeApp(firebaseConfig);
-        const fbDb = getDatabase(fbApp);
-        onValue(ref(fbDb, 'hostStatus'), (snapshot) => {
-            hostGameStatus = snapshot.val() || { online: false };
-        });
-
         let isEnglish = true;
         let activeGallery = null;
         let cachedContent = null;
@@ -262,6 +379,8 @@
         // DOM Elements
         const title = document.querySelector('.title');
         const langBtn = document.getElementById('lang-toggle');
+        const arcadeStatusPill = document.getElementById('arcade-status-pill');
+        const arcadePillText = document.getElementById('arcade-pill-text');
         const galleryModal = document.getElementById('gallery-modal');
         const previewPopup = document.getElementById('preview-popup');
         const thumbnailList = document.getElementById('thumbnail-list');
@@ -298,16 +417,35 @@
         const recordsModalTitle = document.getElementById('records-modal-title');
         const recordsModalSubtitle = document.getElementById('records-modal-subtitle');
 
+        const updateArcadePill = () => {
+            if (!arcadeStatusPill || !arcadePillText) return;
+            const isOnline = hostGameStatus.online === true;
+
+            arcadeStatusPill.classList.toggle('is-online', isOnline);
+            arcadeStatusPill.classList.toggle('is-offline', !isOnline);
+
+            const statusLabel = isOnline
+                ? (isEnglish ? 'Online' : 'En línea')
+                : (isEnglish ? 'Away' : 'Ausente');
+            const arcadeName = isEnglish ? 'Arcade' : 'Juegos';
+
+            arcadePillText.textContent = `${arcadeName}: ${statusLabel}`;
+            arcadeStatusPill.setAttribute('aria-label', `${arcadeName}: ${statusLabel}`);
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const fbDb = getDatabase(fbApp);
+        onValue(ref(fbDb, 'hostStatus'), (snapshot) => {
+            hostGameStatus = snapshot.val() || { online: false };
+            updateArcadePill();
+        });
+        updateArcadePill();
+
         const RECORD_TRACKS = [
             { title: 'Christmas Time Is Here', sub: "Khruangbin", color: '#22c55e', src: 'assets/Records/Christmas_Time_Is_Here.opus' },
             { title: 'On this Christmas (it only gets better)', sub: "Sufjan Stevens", color: '#f8fafc', src: 'assets/Records/On_This_Christmas_It_Only_Gets_Better.opus' },
             { title: 'Christmas In Hollis', sub: "Run DMC", color: '#fb7185', src: 'assets/Records/Christmas_in_hollis.ogg' },
             { title: 'White Christmas', sub: "Patti Smith", color: '#fb923c', src: 'assets/Records/White_Christmas.opus' },
-            // { title: 'After All', sub: "Alex G", color: '#22c55e', src: 'assets/Records/After All.opus' },
-            // { title: 'Favourite', sub: "Fountaines D.C.", color: '#f8fafc', src: 'assets/Records/Favourite.opus' },
-            // { title: 'Because the Night', sub: "Patti Smith", color: '#fb7185', src: 'assets/Records/Because the Night.opus' },
-            // { title: 'I Give Everything I Have 2U', sub: "Avalanches", color: '#fb923c', src: 'assets/Records/I Give Everything I Have 2U.opus' },
-            // { title: 'Vapour Trail', sub: "Ride", color: '#38bdf8', src: 'assets/Records/Vapour Trail.opus' }
         ];
         const RECORD_STORAGE_KEY = 'harrys_record_track_src';
 
@@ -326,6 +464,10 @@
                 gameModal.setAttribute('aria-hidden', 'false');
             }
         };
+
+        if (arcadeStatusPill) {
+            arcadeStatusPill.addEventListener('click', openGame);
+        }
 
         // Lazy-load private content (Resume & Notes) only when requested by a user interaction
         const loadProtectedContent = async () => {
@@ -789,6 +931,7 @@
 
             viewLargeButton.textContent = isEnglish ? 'View larger' : 'Ver más grande';
             resumeTitle.textContent = isEnglish ? 'Resume' : 'Currículum';
+            updateArcadePill();
         });
 
         // SVG Hotspot Listeners (Unified single listener)

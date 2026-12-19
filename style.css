@@ -64,6 +64,84 @@ html, body {
     letter-spacing: 0.05em;
 }
 
+/* Window Snow Animation */
+.window-snowflake {
+    fill: #ffffff;
+    pointer-events: none;
+    animation-name: windowSnowFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+@keyframes windowSnowFall {
+    0% {
+        transform: translate(0, -40px);
+    }
+    100% {
+        transform: translate(var(--drift-x, 12px), var(--fall-dist, 420px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .window-snowflake {
+        animation: none;
+    }
+}
+
+/* Lower-left Arcade Status Pill */
+.arcade-status-pill {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    z-index: 7;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.65rem 1.05rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #e2e8f0;
+    font-family: 'Audiowide', sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.arcade-status-pill:hover {
+    transform: translateY(-1px);
+}
+
+.arcade-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+}
+
+.arcade-status-pill.is-online {
+    border-color: rgba(52, 211, 153, 0.75);
+    background: rgba(6, 78, 59, 0.9);
+    color: #ecfdf5;
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+}
+
+.arcade-status-pill.is-online .arcade-pill-dot {
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+    animation: arcadePillPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes arcadePillPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(0.75); opacity: 0.5; }
+}
+
 .contact-page {
     min-height: 100vh;
     padding: 2.5rem 1.5rem;
@@ -203,6 +281,13 @@ html, body {
         width: 100%;
         text-align: center;
         font-size: 3rem;
+    }
+
+    .arcade-status-pill {
+        left: 16px;
+        bottom: 16px;
+        padding: 0.58rem 0.9rem;
+        font-size: 0.76rem;
     }
 
     .hotspot {
